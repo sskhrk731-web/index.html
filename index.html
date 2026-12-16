@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Shuffle</title>
+<style>
+body{font-family:sans-serif;max-width:600px;margin:auto;padding:16px;background:#fff8e7;color:#333;text-align:center}
+button{width:100%;margin:6px 0;padding:14px;font-size:18px;color:#333;background:#fff;border:2px solid #f90;border-radius:12px}
+.on{background:#f90;color:#fff}
+.row{display:flex;gap:6px}
+.r{text-align:left;background:#fff;padding:12px;margin:10px 0;border-radius:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>🔀 Study Shuffle</h1>
+<div id="a">読み込み中...</div>
+<script>
+const U='https://docs.google.com/spreadsheets/d/1DzSoyWmDpynRQEofMAZoDOwF-1lcZqK9Rh-cMxHIzA4/gviz/tq?headers=1';
+const sh=x=>{const arr=[...x];for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
+const pick=(l,per=2,max=10)=>{
+  const g={};
+  for(const q of l)(g[(q[0]||'').trim()]??=[]).push(q);
+  const p=[],r=[];
+  for(const s of sh(Object.keys(g))){
+    const arr=sh(g[s]);
+    p.push(...arr.slice(0,per));
+    r.push(...arr.slice(per));
+  }
+  if(p.length<max)p.push(...sh(r).slice(0,max-p.length));
+  return sh(p.slice(0,max));
+};
+let Q=[],L=0,qs,an,i,ch,tm,ms;
+
+const home=()=>a.innerHTML='<p>いろんな教科から2問ずつ（計10問）出るよ！<br>1問の制限時間をえらんでね</p><div class="row">'
+  +[0,10,20,30].map(t=>`<button class="${t==L?'on':''}" onclick="L=${t};home()">${t?t+'秒':'なし'}</button>`).join('')
+  +'</div><button class="on" onclick="go(pick(Q))">スタート！</button>';
+
+const go=l=>{qs=sh(l);an=[];i=0;show()};
+
+const show=()=>{
+  let q=qs[i],t=L; ch=sh(q.slice(2,6));
+  a.innerHTML=`<p>${i+1} / ${qs.length}問　【${q[0]}】${t?' ⏰<b id="t">'+t+'</b>秒':''}</p><h2>${q[1]}</h2>`
+    +ch.map((c,k)=>`<button onclick="pk(${k})">${c}</button>`).join('');
+  clearInterval(tm);
+  if(t)tm=setInterval(()=>{document.getElementById('t').textContent=--t;if(!t)pk(-1)},1000);
+};
+
+const pk=k=>{clearInterval(tm);an.push(ch[k]);++i<qs.length?show():res()};
+
+const res=()=>{
+  ms=qs.filter((q,k)=>an[k]!=q[2]);
+  a.innerHTML=`<h2>${qs.length}問中 ${qs.length-ms.length}問正解！${ms.length?'':'🎉'}</h2>`
+    +qs.map((q,k)=>`<div class="r">${an[k]==q[2]?'⭕':'❌'}【${q[0]}】${q[1]}<br>答え：<b>${q[2]}</b>${an[k]==q[2]?'':'（あなた：'+(an[k]||'時間切れ')+'）'}<br>💡${q[6]||''}</div>`).join('')
+    +(ms.length?'<button class="on" onclick="go(ms)">まちがえた問題をやり直す</button>':'')
+    +'<button onclick="home()">ホームへ</button>';
+};
+
+fetch(U).then(r=>r.text()).then(t=>{
+  Q=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)).table.rows
+    .map(r=>r.c.map(c=>c?String(c.f??c.v??''):'')).filter(r=>r[1]&&r[2]);
+  home();
+}).catch(()=>a.innerHTML='<p>読み込みに失敗しました</p>');
+</script>
+</body>
+</html>

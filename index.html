@@ -3,567 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="いろんな教科からランダムに出題される学習クイズアプリ Study Shuffle。1問ごとに正解と解説を確認でき、最後にも全問の解説を振り返れます。">
 <title>Study Shuffle</title>
 <style>
-:root{
-  --bg:#fdf6e9;
-  --surface:#ffffff;
-  --surface-soft:#fffaf0;
-  --text:#2c241b;
-  --text-muted:#6e6254;
-  --accent:#f08c00;
-  --accent-hover:#d97b00;
-  --accent-soft:#fff3db;
-  --border:#eddcc4;
-  --correct:#1b8754;
-  --correct-bg:#eaf8f0;
-  --correct-border:#66c496;
-  --wrong:#d14343;
-  --wrong-bg:#fdf0f0;
-  --wrong-border:#eb9494;
-  --warn:#b86b00;
-  --warn-bg:#fff5db;
-  --warn-border:#f0bf62;
-  --shadow:0 8px 24px rgba(105,68,22,.08);
-  --radius:16px;
-}
-*{box-sizing:border-box}
-body{
-  margin:0;
-  min-height:100vh;
-  font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','BIZ UDPGothic','Yu Gothic UI','Meiryo',sans-serif;
-  background:radial-gradient(circle at top,#fffaf0 0%,var(--bg) 65%);
-  color:var(--text);
-  line-height:1.65;
-  -webkit-font-smoothing:antialiased;
-}
-.app{
-  max-width:640px;
-  margin:0 auto;
-  padding:20px 16px 48px;
-}
-.app-header{
-  text-align:center;
-  margin-bottom:18px;
-}
-.app-header h1{
-  margin:0;
-  font-size:1.75rem;
-  font-weight:800;
-  letter-spacing:-.02em;
-  color:var(--text);
-}
-.card{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  box-shadow:var(--shadow);
-  padding:22px 20px;
-}
-.loading,.error-box{
-  text-align:center;
-  padding:32px 20px;
-  color:var(--text-muted);
-}
-.home-lead{
-  margin:0 0 8px;
-  font-size:1.05rem;
-  font-weight:700;
-  text-align:center;
-}
-.home-sub{
-  margin:0 0 18px;
-  font-size:.92rem;
-  color:var(--text-muted);
-  text-align:center;
-}
-.section-label{
-  display:block;
-  margin:0 0 10px;
-  font-size:.88rem;
-  font-weight:700;
-  color:var(--text-muted);
-  text-align:center;
-}
-.timer-grid{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:8px;
-  margin-bottom:18px;
-}
-button{
-  font:inherit;
-  cursor:pointer;
-  transition:transform .12s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease;
-}
-button:focus-visible{
-  outline:3px solid rgba(240,140,0,.45);
-  outline-offset:2px;
-}
-.btn-option{
-  width:100%;
-  padding:12px 8px;
-  font-size:1rem;
-  font-weight:700;
-  color:var(--text);
-  background:var(--surface);
-  border:2px solid #f2ca8c;
-  border-radius:12px;
-}
-.btn-option:hover{
-  background:var(--accent-soft);
-}
-.btn-option.is-selected{
-  background:var(--accent);
-  border-color:var(--accent);
-  color:#fff;
-  box-shadow:0 4px 12px rgba(240,140,0,.28);
-}
-.btn-primary{
-  width:100%;
-  padding:15px 18px;
-  font-size:1.05rem;
-  font-weight:800;
-  color:#fff;
-  background:var(--accent);
-  border:2px solid var(--accent);
-  border-radius:14px;
-  box-shadow:0 5px 14px rgba(240,140,0,.26);
-}
-.btn-primary:hover{
-  background:var(--accent-hover);
-  border-color:var(--accent-hover);
-  transform:translateY(-1px);
-}
-.btn-primary:active{
-  transform:translateY(0);
-}
-.btn-secondary{
-  width:100%;
-  padding:13px 18px;
-  font-size:1rem;
-  font-weight:700;
-  color:var(--text);
-  background:var(--surface);
-  border:2px solid var(--border);
-  border-radius:14px;
-}
-.btn-secondary:hover{
-  background:var(--surface-soft);
-  border-color:#e0c397;
-}
-.btn-ghost{
-  background:transparent;
-  border:none;
-  color:var(--text-muted);
-  font-size:.88rem;
-  font-weight:600;
-  padding:8px 12px;
-  border-radius:8px;
-}
-.btn-ghost:hover{
-  color:var(--text);
-  background:rgba(110,98,84,.08);
-}
-.home-meta{
-  margin:14px 0 0;
-  font-size:.82rem;
-  color:var(--text-muted);
-  text-align:center;
-}
-
-/* Quiz screen */
-.progress-track{
-  width:100%;
-  height:7px;
-  background:#f3e5cf;
-  border-radius:999px;
-  overflow:hidden;
-  margin-bottom:14px;
-}
-.progress-fill{
-  height:100%;
-  background:var(--accent);
-  border-radius:999px;
-  transition:width .25s ease;
-}
-.quiz-meta{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-bottom:12px;
-}
-.quiz-meta-left{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-}
-.q-count{
-  font-size:.9rem;
-  font-weight:800;
-  color:var(--text-muted);
-}
-.badge{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  padding:3px 10px;
-  border-radius:999px;
-  font-size:.82rem;
-  font-weight:700;
-}
-.badge-subject{
-  background:var(--accent-soft);
-  color:#9c5700;
-}
-.badge-timer{
-  background:#f5efe4;
-  color:var(--text);
-  font-variant-numeric:tabular-nums;
-}
-.badge-timer.is-urgent{
-  background:var(--wrong-bg);
-  color:var(--wrong);
-}
-.question-text{
-  margin:6px 0 18px;
-  font-size:1.22rem;
-  font-weight:800;
-  line-height:1.55;
-  text-align:left;
-}
-.choices{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-.choice-btn{
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:13px 14px;
-  font-size:1rem;
-  font-weight:600;
-  color:var(--text);
-  background:var(--surface);
-  border:2px solid #f1ca8c;
-  border-radius:13px;
-  text-align:left;
-}
-.choice-btn:not(:disabled):hover{
-  background:var(--accent-soft);
-  border-color:var(--accent);
-  transform:translateY(-1px);
-}
-.choice-btn:disabled{
-  cursor:default;
-}
-.choice-key{
-  flex:0 0 28px;
-  height:28px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:8px;
-  background:var(--accent-soft);
-  color:#9c5700;
-  font-size:.85rem;
-  font-weight:800;
-}
-.choice-label{
-  flex:1;
-  word-break:break-word;
-}
-.choice-tag{
-  flex:0 0 auto;
-  font-size:.78rem;
-  font-weight:800;
-  padding:3px 8px;
-  border-radius:999px;
-  white-space:nowrap;
-}
-.choice-btn.is-correct{
-  background:var(--correct-bg);
-  border-color:var(--correct-border);
-  color:#115736;
-}
-.choice-btn.is-correct .choice-key{
-  background:var(--correct);
-  color:#fff;
-}
-.choice-tag.tag-correct{
-  background:var(--correct);
-  color:#fff;
-}
-.choice-btn.is-wrong{
-  background:var(--wrong-bg);
-  border-color:var(--wrong-border);
-  color:#8f2424;
-}
-.choice-btn.is-wrong .choice-key{
-  background:var(--wrong);
-  color:#fff;
-}
-.choice-tag.tag-wrong{
-  background:var(--wrong);
-  color:#fff;
-}
-.choice-btn.is-dimmed{
-  opacity:.52;
-  border-color:#e8dfd1;
-}
-
-/* Per-question feedback & explanation */
-.feedback-area{
-  margin-top:18px;
-}
-.feedback-box{
-  border-radius:14px;
-  padding:16px;
-  border:2px solid var(--border);
-  text-align:left;
-  animation:fadeSlideIn .22s ease;
-}
-.feedback-box.correct{
-  background:var(--correct-bg);
-  border-color:var(--correct-border);
-}
-.feedback-box.wrong{
-  background:var(--wrong-bg);
-  border-color:var(--wrong-border);
-}
-.feedback-box.timeout{
-  background:var(--warn-bg);
-  border-color:var(--warn-border);
-}
-.feedback-status{
-  margin:0 0 10px;
-  font-size:1.08rem;
-  font-weight:800;
-}
-.feedback-box.correct .feedback-status{color:var(--correct)}
-.feedback-box.wrong .feedback-status{color:var(--wrong)}
-.feedback-box.timeout .feedback-status{color:var(--warn)}
-.feedback-answer{
-  display:flex;
-  align-items:baseline;
-  gap:8px;
-  background:rgba(255,255,255,.78);
-  padding:10px 12px;
-  border-radius:10px;
-  margin-bottom:10px;
-  font-size:.98rem;
-}
-.feedback-answer-label{
-  flex:0 0 auto;
-  font-size:.8rem;
-  font-weight:800;
-  padding:2px 8px;
-  border-radius:6px;
-  background:var(--correct);
-  color:#fff;
-}
-.feedback-exp{
-  background:rgba(255,255,255,.88);
-  padding:12px 14px;
-  border-radius:10px;
-  font-size:.94rem;
-  line-height:1.7;
-}
-.exp-heading{
-  display:block;
-  font-size:.84rem;
-  font-weight:800;
-  color:#9c5700;
-  margin-bottom:4px;
-}
-.feedback-exp p{
-  margin:0;
-}
-.feedback-actions{
-  margin-top:14px;
-}
-.quiz-footer{
-  margin-top:14px;
-  text-align:center;
-}
-
-/* Result & full review screen */
-.score-card{
-  text-align:center;
-  margin-bottom:18px;
-}
-.score-title{
-  margin:0 0 6px;
-  font-size:1.5rem;
-  font-weight:800;
-}
-.score-sub{
-  margin:0 0 14px;
-  font-size:.94rem;
-  color:var(--text-muted);
-}
-.score-pills{
-  display:flex;
-  justify-content:center;
-  gap:10px;
-  flex-wrap:wrap;
-  margin-bottom:16px;
-}
-.pill-correct{
-  background:var(--correct-bg);
-  color:var(--correct);
-}
-.pill-wrong{
-  background:var(--wrong-bg);
-  color:var(--wrong);
-}
-.action-stack{
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-.review-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:10px;
-  margin:22px 0 12px;
-}
-.review-heading{
-  margin:0;
-  font-size:1.1rem;
-  font-weight:800;
-}
-.filter-tabs{
-  display:inline-flex;
-  background:#f3e6d0;
-  padding:3px;
-  border-radius:10px;
-  gap:3px;
-}
-.filter-tab{
-  border:none;
-  background:transparent;
-  color:var(--text-muted);
-  font-size:.82rem;
-  font-weight:700;
-  padding:6px 10px;
-  border-radius:8px;
-}
-.filter-tab.is-active{
-  background:var(--surface);
-  color:var(--text);
-  box-shadow:0 1px 4px rgba(0,0,0,.08);
-}
-.review-list{
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  margin-bottom:18px;
-}
-.review-card{
-  text-align:left;
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:15px 16px;
-  box-shadow:0 3px 10px rgba(105,68,22,.05);
-}
-.review-top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  flex-wrap:wrap;
-  margin-bottom:8px;
-}
-.review-status{
-  font-size:.85rem;
-  font-weight:800;
-}
-.review-card.correct .review-status{color:var(--correct)}
-.review-card.wrong .review-status{color:var(--wrong)}
-.review-q{
-  margin:0 0 10px;
-  font-size:1rem;
-  font-weight:700;
-  line-height:1.55;
-}
-.review-answers{
-  display:flex;
-  flex-direction:column;
-  gap:4px;
-  margin-bottom:10px;
-  font-size:.92rem;
-}
-.review-ans-correct strong{
-  color:var(--correct);
-}
-.review-ans-yours{
-  color:var(--wrong);
-}
-.review-exp{
-  background:var(--surface-soft);
-  border:1px solid #f3e3c6;
-  border-radius:10px;
-  padding:10px 12px;
-  font-size:.9rem;
-  line-height:1.68;
-}
-.review-exp p{
-  margin:0;
-}
-
-@keyframes fadeSlideIn{
-  from{opacity:0;transform:translateY(6px)}
-  to{opacity:1;transform:translateY(0)}
-}
-@media (max-width:420px){
-  .card{padding:18px 14px}
-  .timer-grid{gap:6px}
-  .btn-option{font-size:.92rem;padding:11px 4px}
-  .question-text{font-size:1.12rem}
-}
+body{font-family:sans-serif;max-width:600px;margin:auto;padding:16px;background:#fff8e7;color:#333;text-align:center}
+button{width:100%;margin:6px 0;padding:14px;font-size:18px;color:#333;background:#fff;border:2px solid #f90;border-radius:12px;cursor:pointer}
+button:disabled{cursor:default}
+.on{background:#f90;color:#fff}
+.ok{background:#e6f7ed;border-color:#2e9e5b;color:#1b6b3a;font-weight:bold}
+.ng{background:#fdecec;border-color:#e05252;color:#a82424}
+.dim{opacity:.55}
+.row{display:flex;gap:6px}
+.r{text-align:left;background:#fff;padding:12px;margin:10px 0;border-radius:12px;line-height:1.6}
 </style>
 </head>
 <body>
-<main class="app">
-  <header class="app-header">
-    <h1>🔀 Study Shuffle</h1>
-  </header>
-  <section id="a" aria-live="polite">
-    <div class="card loading">読み込み中...</div>
-  </section>
-</main>
+<h1>🔀 Study Shuffle</h1>
+<div id="a">読み込み中...</div>
 <script>
 const U='https://docs.google.com/spreadsheets/d/1DzSoyWmDpynRQEofMAZoDOwF-1lcZqK9Rh-cMxHIzA4/gviz/tq?headers=1';
-const LETTERS=['A','B','C','D','E','F'];
-const a=document.getElementById('a');
-
-const esc=s=>String(s??'')
-  .replace(/&/g,'&amp;')
-  .replace(/</g,'&lt;')
-  .replace(/>/g,'&gt;')
-  .replace(/"/g,'&quot;')
-  .replace(/'/g,'&#39;');
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const escBr=s=>esc(s).replace(/\r?\n/g,'<br>');
-
-const sh=x=>{
-  const arr=[...x];
-  for(let k=arr.length-1;k>0;k--){
-    const j=Math.floor(Math.random()*(k+1));
-    [arr[k],arr[j]]=[arr[j],arr[k]];
-  }
-  return arr;
-};
-
+const sh=x=>{const arr=[...x];for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
 const pick=(l,per=2,max=10)=>{
   const g={};
   for(const q of l)(g[(q[0]||'').trim()]??=[]).push(q);
@@ -576,248 +36,63 @@ const pick=(l,per=2,max=10)=>{
   if(p.length<max)p.push(...sh(r).slice(0,max-p.length));
   return sh(p.slice(0,max));
 };
-
-let Q=[],L=0,qs=[],an=[],i=0,ch=[],tm=null,ms=[],locked=false,reviewFilter='all';
-
-const stopTimer=()=>{
-  if(tm){clearInterval(tm);tm=null;}
-};
+let Q=[],L=0,qs,an,i,ch,tm,ms,locked=false;
 
 const home=()=>{
-  stopTimer();
-  const subjects=new Set(Q.map(q=>(q[0]||'').trim()).filter(Boolean)).size;
-  const totalCount=Math.min(10,Q.length);
-  a.innerHTML=`
-    <div class="card">
-      <p class="home-lead">いろんな教科から2問ずつ（計${totalCount}問）出るよ！</p>
-      <p class="home-sub">1問ごとに正解と解説を確認できて、最後にも全問の解説を振り返れます。</p>
-      <span class="section-label">1問の制限時間をえらんでね</span>
-      <div class="timer-grid">
-        ${[0,10,20,30].map(t=>`<button type="button" class="btn-option${t===L?' is-selected':''}" data-limit="${t}">${t?t+'秒':'なし'}</button>`).join('')}
-      </div>
-      <button type="button" id="start-btn" class="btn-primary">スタート！</button>
-      <p class="home-meta">収録問題：${Q.length}問${subjects?`（${subjects}教科）`:''}</p>
-    </div>`;
-  a.querySelectorAll('[data-limit]').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      L=Number(btn.dataset.limit);
-      home();
-    });
-  });
-  document.getElementById('start-btn').addEventListener('click',()=>go(pick(Q)));
+  clearInterval(tm);
+  a.innerHTML='<p>いろんな教科から2問ずつ（計10問）出るよ！<br>1問の制限時間をえらんでね</p><div class="row">'
+    +[0,10,20,30].map(t=>`<button class="${t==L?'on':''}" onclick="L=${t};home()">${t?t+'秒':'なし'}</button>`).join('')
+    +'</div><button class="on" onclick="go(pick(Q))">スタート！</button>';
 };
 
-const go=l=>{
-  stopTimer();
-  qs=sh(l);
-  an=[];
-  i=0;
-  reviewFilter='all';
-  show();
-};
+const go=l=>{clearInterval(tm);qs=sh(l);an=[];i=0;show()};
 
 const show=()=>{
-  stopTimer();
+  clearInterval(tm);
   locked=false;
-  const q=qs[i];
-  let t=L;
+  let q=qs[i],t=L;
   ch=sh(q.slice(2,6).filter(c=>c!==''));
-  const pct=Math.round(((i+1)/qs.length)*100);
-  const subject=(q[0]||'').trim();
-
-  a.innerHTML=`
-    <div class="card">
-      <div class="progress-track" aria-hidden="true">
-        <div class="progress-fill" style="width:${pct}%"></div>
-      </div>
-      <div class="quiz-meta">
-        <div class="quiz-meta-left">
-          <span class="q-count">${i+1} / ${qs.length}問</span>
-          ${subject?`<span class="badge badge-subject">${esc(subject)}</span>`:''}
-        </div>
-        ${t?`<span id="timer-badge" class="badge badge-timer">⏰ <b id="t">${t}</b>秒</span>`:''}
-      </div>
-      <h2 class="question-text">${escBr(q[1])}</h2>
-      <div class="choices" id="choices">
-        ${ch.map((c,k)=>`
-          <button type="button" class="choice-btn" data-idx="${k}">
-            <span class="choice-key">${LETTERS[k]||k+1}</span>
-            <span class="choice-label">${esc(c)}</span>
-          </button>`).join('')}
-      </div>
-      <div id="feedback-area" class="feedback-area"></div>
-    </div>
-    <div class="quiz-footer">
-      <button type="button" id="quit-btn" class="btn-ghost">ホームに戻る</button>
-    </div>`;
-
-  a.querySelectorAll('.choice-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>pk(Number(btn.dataset.idx)));
-  });
-  document.getElementById('quit-btn').addEventListener('click',home);
-
-  if(t){
-    tm=setInterval(()=>{
-      t--;
-      const tEl=document.getElementById('t');
-      const badgeEl=document.getElementById('timer-badge');
-      if(tEl)tEl.textContent=t;
-      if(badgeEl&&t<=5)badgeEl.classList.add('is-urgent');
-      if(t<=0)pk(-1);
-    },1000);
-  }
+  a.innerHTML=`<p>${i+1} / ${qs.length}問　【${esc(q[0])}】${t?' ⏰<b id="t">'+t+'</b>秒':''}</p><h2>${escBr(q[1])}</h2>`
+    +ch.map((c,k)=>`<button id="c${k}" onclick="pk(${k})">${esc(c)}</button>`).join('')
+    +'<div id="fb"></div>';
+  if(t)tm=setInterval(()=>{const el=document.getElementById('t');if(el)el.textContent=--t;if(t<=0)pk(-1)},1000);
 };
 
 const pk=k=>{
   if(locked)return;
   locked=true;
-  stopTimer();
-
-  const q=qs[i];
-  const chosen=k>=0?ch[k]:null;
-  const isCorrect=chosen===q[2];
-  const isTimeout=chosen===null;
+  clearInterval(tm);
+  const q=qs[i],chosen=k>=0?ch[k]:'',ok=chosen==q[2];
   an.push(chosen);
-
-  const buttons=a.querySelectorAll('.choice-btn');
-  buttons.forEach((btn,idx)=>{
-    btn.disabled=true;
-    if(ch[idx]===q[2]){
-      btn.classList.add('is-correct');
-      btn.insertAdjacentHTML('beforeend','<span class="choice-tag tag-correct">○ 正解</span>');
-    }else if(idx===k){
-      btn.classList.add('is-wrong');
-      btn.insertAdjacentHTML('beforeend','<span class="choice-tag tag-wrong">× あなた</span>');
-    }else{
-      btn.classList.add('is-dimmed');
-    }
+  ch.forEach((c,idx)=>{
+    const b=document.getElementById('c'+idx);
+    b.disabled=true;
+    if(c==q[2]){b.className='ok';b.textContent='⭕ '+c;}
+    else if(idx===k){b.className='ng';b.textContent='❌ '+c;}
+    else{b.className='dim';}
   });
-
-  const statusClass=isCorrect?'correct':(isTimeout?'timeout':'wrong');
-  const statusText=isCorrect?'⭕ 正解！':(isTimeout?'⏰ 時間切れ！':'❌ 不正解');
-  const expText=(q[6]||'').trim();
-  const isLast=i+1>=qs.length;
-  const nextLabel=isLast?'結果と全問解説を見る →':'次の問題へ →';
-
-  const fb=document.getElementById('feedback-area');
-  fb.innerHTML=`
-    <div class="feedback-box ${statusClass}">
-      <p class="feedback-status">${statusText}</p>
-      <div class="feedback-answer">
-        <span class="feedback-answer-label">正解</span>
-        <strong>${esc(q[2])}</strong>
-      </div>
-      ${expText?`
-      <div class="feedback-exp">
-        <span class="exp-heading">💡 解説</span>
-        <p>${escBr(expText)}</p>
-      </div>`:''}
-      <div class="feedback-actions">
-        <button type="button" id="next-btn" class="btn-primary">${nextLabel}</button>
-      </div>
-    </div>`;
-
-  document.getElementById('next-btn').addEventListener('click',()=>{
-    i++;
-    i<qs.length?show():res();
-  });
-  fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const exp=(q[6]||'').trim();
+  document.getElementById('fb').innerHTML=
+    `<div class="r"><b>${ok?'⭕ 正解！':(chosen?'❌ 不正解':'⏰ 時間切れ')}</b><br>答え：<b>${esc(q[2])}</b>${ok?'':'（あなた：'+esc(chosen||'時間切れ')+'）'}${exp?'<br>💡'+escBr(exp):''}</div>`
+    +`<button class="on" onclick="nx()">${i+1<qs.length?'次の問題へ':'結果と全問の解説を見る'}</button>`;
 };
+
+const nx=()=>{++i<qs.length?show():res()};
 
 const res=()=>{
-  stopTimer();
-  ms=qs.filter((q,k)=>an[k]!==q[2]);
-  const correctCount=qs.length-ms.length;
-  const rate=qs.length?Math.round((correctCount/qs.length)*100):0;
-  const showFilter=ms.length>0&&correctCount>0;
-
-  const items=qs.map((q,k)=>({
-    num:k+1,
-    q,
-    ans:an[k],
-    ok:an[k]===q[2]
-  }));
-  const visible=reviewFilter==='wrong'?items.filter(it=>!it.ok):items;
-
-  const actionsHtml=`
-    <div class="action-stack">
-      ${ms.length?`<button type="button" class="btn-primary js-retry">まちがえた問題（${ms.length}問）をやり直す</button>`:''}
-      <button type="button" class="btn-secondary js-home">ホームへ戻る</button>
-    </div>`;
-
-  a.innerHTML=`
-    <div class="card score-card">
-      <h2 class="score-title">${qs.length}問中 ${correctCount}問正解！${ms.length?'':' 🎉'}</h2>
-      <p class="score-sub">正答率 ${rate}%${ms.length?' — 下の全問解説でしっかり復習しよう！':' — 全問正解おめでとう！'}</p>
-      <div class="score-pills">
-        <span class="badge pill-correct">⭕ 正解 ${correctCount}問</span>
-        <span class="badge pill-wrong">❌ 不正解 ${ms.length}問</span>
-      </div>
-      ${actionsHtml}
-    </div>
-    <div class="review-header">
-      <h3 class="review-heading">📖 全問の解説（ふりかえり）</h3>
-      ${showFilter?`
-      <div class="filter-tabs" role="tablist" aria-label="解説の表示切替">
-        <button type="button" class="filter-tab${reviewFilter==='all'?' is-active':''}" data-filter="all">すべて (${qs.length})</button>
-        <button type="button" class="filter-tab${reviewFilter==='wrong'?' is-active':''}" data-filter="wrong">不正解のみ (${ms.length})</button>
-      </div>`:''}
-    </div>
-    <div class="review-list">
-      ${visible.map(it=>{
-        const subject=(it.q[0]||'').trim();
-        const expText=(it.q[6]||'').trim();
-        const statusLabel=it.ok?'⭕ 正解':(it.ans===null?'⏰ 時間切れ':'❌ 不正解');
-        return `
-        <article class="review-card ${it.ok?'correct':'wrong'}">
-          <div class="review-top">
-            <span class="review-status">Q${it.num}　${statusLabel}</span>
-            ${subject?`<span class="badge badge-subject">${esc(subject)}</span>`:''}
-          </div>
-          <p class="review-q">${escBr(it.q[1])}</p>
-          <div class="review-answers">
-            <div class="review-ans-correct">答え：<strong>${esc(it.q[2])}</strong></div>
-            ${it.ok?'':`<div class="review-ans-yours">あなたの回答：${esc(it.ans??'時間切れ')}</div>`}
-          </div>
-          ${expText?`
-          <div class="review-exp">
-            <span class="exp-heading">💡 解説</span>
-            <p>${escBr(expText)}</p>
-          </div>`:''}
-        </article>`;
-      }).join('')}
-    </div>
-    ${actionsHtml}`;
-
-  a.querySelectorAll('.js-retry').forEach(btn=>btn.addEventListener('click',()=>go(ms)));
-  a.querySelectorAll('.js-home').forEach(btn=>btn.addEventListener('click',home));
-  a.querySelectorAll('[data-filter]').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      reviewFilter=btn.dataset.filter;
-      res();
-    });
-  });
+  clearInterval(tm);
+  ms=qs.filter((q,k)=>an[k]!=q[2]);
+  a.innerHTML=`<h2>${qs.length}問中 ${qs.length-ms.length}問正解！${ms.length?'':'🎉'}</h2>`
+    +qs.map((q,k)=>`<div class="r">${an[k]==q[2]?'⭕':'❌'}【${esc(q[0])}】${escBr(q[1])}<br>答え：<b>${esc(q[2])}</b>${an[k]==q[2]?'':'（あなた：'+esc(an[k]||'時間切れ')+'）'}${(q[6]||'').trim()?'<br>💡'+escBr(q[6]):''}</div>`).join('')
+    +(ms.length?'<button class="on" onclick="go(ms)">まちがえた問題をやり直す</button>':'')
+    +'<button onclick="home()">ホームへ</button>';
 };
 
-const load=()=>{
-  a.innerHTML='<div class="card loading">読み込み中...</div>';
-  fetch(U).then(r=>r.text()).then(t=>{
-    Q=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)).table.rows
-      .map(r=>(r.c||[]).map(c=>c?String(c.f??c.v??'').trim():''))
-      .filter(r=>r[1]&&r[2]);
-    if(!Q.length)throw new Error('empty');
-    home();
-  }).catch(()=>{
-    a.innerHTML=`
-      <div class="card error-box">
-        <p>問題の読み込みに失敗しました。</p>
-        <button type="button" id="reload-btn" class="btn-primary">もう一度読み込む</button>
-      </div>`;
-    document.getElementById('reload-btn').addEventListener('click',load);
-  });
-};
-
-load();
+fetch(U).then(r=>r.text()).then(t=>{
+  Q=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)).table.rows
+    .map(r=>(r.c||[]).map(c=>c?String(c.f??c.v??'').trim():'')).filter(r=>r[1]&&r[2]);
+  home();
+}).catch(()=>a.innerHTML='<p>読み込みに失敗しました</p>');
 </script>
 </body>
 </html>

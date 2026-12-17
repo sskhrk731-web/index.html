@@ -6,14 +6,20 @@
 <title>Study Shuffle</title>
 <style>
 body{font-family:sans-serif;max-width:600px;margin:auto;padding:16px;background:#fff8e7;color:#333;text-align:center}
-button{width:100%;margin:6px 0;padding:14px;font-size:18px;color:#333;background:#fff;border:2px solid #f90;border-radius:12px;cursor:pointer}
+button,input{width:100%;box-sizing:border-box;margin:6px 0;padding:14px;font-size:18px;color:#333;background:#fff;border:2px solid #f90;border-radius:12px}
+button{cursor:pointer}
 button:disabled{cursor:default}
+input{text-align:center}
+input:focus{outline:none;border-color:#e07b00;box-shadow:0 0 0 3px rgba(255,153,0,.22)}
 .on{background:#f90;color:#fff}
 .ok{background:#e6f7ed;border-color:#2e9e5b;color:#1b6b3a;font-weight:bold}
 .ng{background:#fdecec;border-color:#e05252;color:#a82424}
 .dim{opacity:.55}
 .row{display:flex;gap:6px}
 .r{text-align:left;background:#fff;padding:12px;margin:10px 0;border-radius:12px;line-height:1.6}
+.note{font-size:14px;color:#666;margin:4px 0 12px}
+.note-ok{color:#1b6b3a;font-weight:bold}
+.note-warn{color:#b84a14}
 </style>
 </head>
 <body>
@@ -36,13 +42,144 @@ const pick=(l,per=2,max=10)=>{
   if(p.length<max)p.push(...sh(r).slice(0,max-p.length));
   return sh(p.slice(0,max));
 };
-let Q=[],L=0,qs,an,i,ch,tm,ms,locked=false;
+
+// 学年自動分類（スプレッドシートにH列「学年」がある場合はそちらを優先）
+const K=[
+  '一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六',
+  '引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話',
+  '悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和',
+  '愛案以衣位茨印英栄塩億加果貨課芽賀改械害街各覚完官管関観願岐希季紀喜旗器機議求泣救給挙漁共協鏡競極熊訓軍郡径型景芸欠結建健験固功好香候康佐差菜最埼材昨札刷殺察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博飯飛必票標不夫付府富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例歴連老労録',
+  '圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句群経潔件券険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴',
+  '胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優幼欲翌乱卵覧裏律臨朗論'
+].map(s=>new Set(s));
+const EN4=new Set('red blue yellow green white black pink orange purple brown gray one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty dog cat bird fish rabbit bear lion tiger panda monkey elephant frog pig cow horse sheep chicken duck mouse snake turtle bee ant apple banana grape peach melon lemon strawberry cherry pineapple watermelon carrot tomato potato onion corn bread rice cake milk water tea juice egg meat cheese curry pizza salad soup sun moon star sky rain snow wind cloud flower tree river sea mountain mom dad mother father sister brother baby family friend teacher boy girl eye ear nose mouth hand foot head hair face heart book pen pencil desk chair bag box cup hat ball car bus bike train ship big small long short hot cold new old good happy sad cute fast slow run jump swim walk eat drink sleep play sing dance read write draw look see listen speak open close stop go come sunday monday tuesday wednesday thursday friday saturday spring summer autumn fall winter morning night today tomorrow japan school home house room park zoo shop soccer baseball tennis music piano'.split(' ').concat(['ice cream','chocolate']));
+const hasAny=(s,arr)=>arr.some(k=>s.includes(k));
+const kgrade=t=>{let m=0;for(const ch of t){if(ch>='\u4e00'&&ch<='\u9fff'){let g=7;for(let idx=0;idx<6;idx++)if(K[idx].has(ch)){g=idx+1;break}if(g>m)m=g}}return m};
+const normNum=s=>s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[一二三四五六七八九]/g,c=>String('一二三四五六七八九'.indexOf(c)+1));
+
+const parseGrade=raw=>{
+  const s=normNum(String(raw||'').trim()).replace(/[\s　]/g,'');
+  if(!s||/^(全|全学年|すべて|全て|指定なし|なし)$/.test(s))return{kind:'all',code:''};
+  let m;
+  if((m=s.match(/^(?:小(?:学校?)?|しょう(?:がっ?こう?)?)?([1-6])(?:年生?)?$/)))return{kind:'elem',code:'小'+m[1]};
+  if((m=s.match(/^(?:中(?:学校?)?|ちゅう(?:がっ?こう?)?)([1-3])(?:年生?)?$/)))return{kind:'mid',code:'中'+m[1]};
+  if(/^(?:中学|中学校|中学生)$/.test(s))return{kind:'mid',code:'中学'};
+  if((m=s.match(/^(?:高(?:校|等学校)?|こう(?:こう)?)([1-3])(?:年生?)?$/)))return{kind:'high',code:'高'+m[1]};
+  if(/^(?:高校|高等学校|高校生)$/.test(s))return{kind:'high',code:'高校'};
+  return{kind:'invalid',code:''};
+};
+
+const autoGrade=r=>{
+  const s=(r[0]||'').trim(),q=r[1]||'',a=r[2]||'';
+  if(s==='算数'){
+    if((/[×÷]/.test(q)&&q.includes('/'))||q.includes('と等しい比'))return'小6';
+    if(hasAny(q,['直方体の体積','三角形の、残り1つの角','％','時速','台形の面積','平行四辺形の面積','三角形の面積','最小公倍数','最大公約数'])||(/[＋−]/.test(q)&&q.includes('/'))||(/[×÷]/.test(q)&&q.includes('.')))return'小5';
+    if(hasAny(q,['は何cm','は何m？','は何g？','は何mL？']))return q.includes('.')?'小4':'小3';
+    return'';
+  }
+  if(s==='理科'){
+    if(hasAny(q,['てこ','支点','力点','作用点','リトマス','BTB','何性の水溶液','ムラサキキャベツ','塩酸','アンモニア','炭酸水','光合成','ヨウ素液','蒸散','道管','師管','葉から水が水蒸気','根から吸い上げた水','葉でつくられた養分','デンプン','だ液','消化','小腸','大腸','肝臓','腎臓','心臓','血液','血管','肺','はき出した空気','食べ物の残りかす','食べ物の養分','吸収した養分','尿（おしっこ）','食物連鎖','生き物どうし','手回し発電機','コンデンサー','LED','発光ダイオード','光電池','電熱線','電気のエネルギーを熱','少ない電気で長く光り','地層','れき','マグマ','化石','火山','地震のゆれ','地震そのもの','ろうそく','気体検知管','石灰水','ものが燃える','窒素','酸素','二酸化炭素','空気の中で','さびる','月の満ち欠け','三日月','上弦','満月','太陽のある側','月が地球の周り','地球の自転','太陽が東からのぼり','季節の変化が起こる','公転','太陽系','惑星','保護めがね','右側が光っている月','右半分が光っている半月','真夜中に南の空に見える丸い月']))return'小6';
+    if(hasAny(q,['ふりこ','ばね','のびるばね','食塩水','食塩','ミョウバン','ろ過','ろ紙','電磁石','コイル','検流計','電流の大きさや向き','メダカ','さいのう','胎盤','羊水','赤ちゃん','発芽','インゲンマメ','子葉','受粉','雌花','雄花','おしべ','めしべ','花粉','雲量','入道雲','積乱雲','台風','アメダス','日本の天気','川の上流','川が曲がっている','川の流れ','しん食','運ぱん','たい積','顕微鏡','上皿天びん','メスシリンダー','アルコールランプ','試験管','水1mL','℃の水']))return'小5';
+    if(hasAny(q,['直列','並列','乾電池','モーター','電圧','豆電球','温めると','体積','金属の棒','金属を熱すると','ビーカーの底','暖房','氷になる','沸騰','湯気','あわの正体','0℃','100℃','こおる','ふっとう','蒸発','結露','水滴','水蒸気に変わる','腕を曲げる','筋肉','関節','骨と骨','百葉箱','気温','温度計','ツバメ','冬眠','冬を越す','渡り鳥','夏の大三角','冬の大三角','さそり座','アンタレス','オリオン座','真ん中に3つの星','北極星','一晩中ほとんど位置を変えず','北斗七星','カシオペヤ座','星の色','夜空の星','1時間におよそ']))return'小4';
+    if(hasAny(q,['昆虫','モンシロチョウ','アゲハチョウ','トンボ','クモ','ホウセンカ','タンポポ','磁石','方位磁針','電気を通す','電気をよく通す','電気を通しにくい','電気を通さない','空き缶','虫めがね','太陽の光','鏡','影','南中','太陽は1日','太陽の高さがいちばん高く','たいこ','糸電話','音は何','ゴムで車','風で車']))return'小3';
+    return'';
+  }
+  if(s==='社会'){
+    if(hasAny(q,['地図記号','方位記号','スーパーマーケット','消火活動','交通事故','110番','118番','消防署・救急車','海上保安庁','工場で製品をつくるだけでなく']))return'小3';
+    if(hasAny(q,['県庁所在地','道庁所在地','がある都道府県','何地方に属する','に属する県','に属する府県','に属する都県','に含まれない県','の名所や特産品','ある（または有名な）都道府県','伝統工芸','まつり','祭り','祭」が','雪と氷の祭典','三名園','日本三景','祝日','浄水場','水道水','燃えるごみ','ハザードマップ','危険な場所や避難場所','内陸県','生産量が日本一の果物','バリアフリー','段差をなくす','面積が大きい都道府県','面積が小さい都道府県','面積がいちばん広い','面積がいちばん狭い','北にある都道府県','南にある都道府県','東にある都道府県','西にある都道府県','人口が多い都道府県','人口が少ない都道府県','「府」がつくのは','日本の国旗']))return'小4';
+    if(hasAny(q,['歴史','時代','西暦何年','幕府','天皇','戦争','条約','古墳','大仏','武将','人物','宣教師','黒船','薩長同盟','秀吉','信長','聖徳太子','元（モンゴル','明智光秀','鉄道が開通','元号','律令','明治政府','地価','藩を廃止','経済が大きく成長','オリンピック','国際スポーツ大会','1972年','794年','都は','書いた','つくった','開いた','鎖国','太政大臣','三権分立','立法・行政・司法','憲法','国会','内閣','裁判','選挙','税金','国連','国際連合','SDGs','政治','権利','少子高齢','65歳以上','国際平和','国歌','中央銀行','社会保障','災害や病気・老後','歳入','任期','リーダーを選ぶ','議会が、その地域のために定める','フェアトレード','首都','地域（州）にある国','大陸','海洋','世界','通貨','公用語','ユーロ','運河','ピラミッド','エッフェル塔','アンコール','パルテノン','オペラハウス','タージ','サグラダ','万里の長城','自由の女神','コロッセオ','水の都','トルコ','独立を宣言','漢字や仏教']))return'小6';
+    if(hasAny(q,['平野','川','山脈','盆地','海流','農業','米','コシヒカリ','工業','水産','漁業','貿易','三大都市圏','国立公園','森林','島','半島','海峡','湖','山','地形','太平洋','本州の東側','環境','温暖化','本州と四国','食料','自動車','新幹線','トンネル','情報','放送','新聞','自然災害','津波','地震','気候','風は？','等高線','同じ高さの地点','発電','再生可能','エネルギー','リサイクル','標準時','緯度0度','日付が変わる']))return'小5';
+    return'';
+  }
+  if(s==='国語'){
+    const m=q.match(/「([^」]+)」/),t=m?m[1]:q;
+    if(q.includes('正しい読み方は？')||q.includes('の読みは？')){const g=kgrade(t);return'小'+(g?Math.min(6,g):4)}
+    if(q.includes('反対の意味の言葉は？')){const g=Math.max(kgrade(t),kgrade(a));return'小'+(g?Math.min(6,g):2)}
+    if(q.includes('部首')){const g=kgrade(t);return'小'+(g?Math.min(5,Math.max(3,g)):4)}
+    if(q.includes('助数詞'))return'小4';
+    if(q.includes('ことわざ・慣用句')){const g=Math.max(kgrade(t),kgrade(a));return g<=4?'小4':(g===5?'小5':'小6')}
+    if(q.includes('四字熟語')||(m&&m[1].length===4&&q.includes('の意味は？'))){const g=Math.max(kgrade(t),kgrade(a));return g<=5?'小5':'小6'}
+    if(hasAny(q,['敬語','謙譲語','尊敬語']))return'小5';
+    if(q.includes('和風月名'))return'小6';
+    if(q.includes('に合う漢字は？')){const g=kgrade(a);return'小'+(g?Math.min(6,Math.max(4,g)):5)}
+    if(q.includes('スイミー'))return'小2';
+    if(hasAny(q,['国語辞典','指示語','主語','述語','修飾語']))return'小3';
+    if(hasAny(q,['ごんぎつね','漢字辞典','春分','夏至','冬至','春の七草']))return'小4';
+    if(hasAny(q,['大造じいさん','俳句','季語','俳人','宮沢賢治','熟語']))return'小5';
+    if(hasAny(q,['枕草子','源氏物語','竹取物語']))return'小6';
+    const g=kgrade(t);
+    return'小'+(g?Math.min(6,Math.max(4,g)):5);
+  }
+  if(s==='英語'){
+    if(q.includes('アルファベット'))return'小3';
+    const m=q.match(/「([^」]+)」/),en=(m&&/[A-Za-z]/.test(m[1]))?m[1]:a,el=en.toLowerCase().trim();
+    if(el.includes(' ')&&/[.?!]$/.test(el)){
+      if(hasAny(el,['good morning','good afternoon','good evening','good night','how are you',"i'm fine",'nice to meet',"what's your name",'thank you',"you're welcome",'see you','happy birthday',"how's the weather","it's sunny","it's rainy","it's snowy",'i like ','what color','stop.','stand up','sit down','open your']))return'小4';
+      if(hasAny(el,['can ','what time','what day','what subject','where is','turn left','turn right','go straight','how much','how many','do you like',"i don't like",'i have','when is','listen']))return'小5';
+      return'小6';
+    }
+    if(EN4.has(el))return'小4';
+    if(el.length>=8||el.includes(' '))return'小6';
+    return'小5';
+  }
+  return'';
+};
+
+let Q=[],GMap={},GList=[],GInput='',curGrade='',L=0,qs,an,i,ch,tm,ms,locked=false;
+
+const buildGrades=()=>{
+  GMap={};
+  const byG={},byEx={};
+  for(const q of Q){
+    const raw=(q[7]||'').trim(),ex=raw?parseGrade(raw).code:'',g=ex||autoGrade(q);
+    if(!g)continue;
+    (byG[g]??=[]).push(q);
+    if(ex)(byEx[g]??=[]).push(q);
+  }
+  const subs=[...new Set(Q.map(q=>(q[0]||'').trim()).filter(Boolean))];
+  const order=['小1','小2','小3','小4','小5','小6','中1','中2','中3','高1','高2','高3'];
+  for(const g of Object.keys(byG)){
+    const list=byG[g],sc={};
+    for(const q of list)sc[(q[0]||'').trim()]=(sc[(q[0]||'').trim()]||0)+1;
+    const minAll=subs.length?Math.min(...subs.map(s=>sc[s]||0)):0;
+    if(minAll>=40||(byEx[g]&&byEx[g].length>=40))GMap[g]=list;
+  }
+  GList=Object.keys(GMap).sort((x,y)=>(order.indexOf(x)+1||99)-(order.indexOf(y)+1||99));
+};
+
+const gradeStatus=val=>{
+  const p=parseGrade(val),al=GList.join('・');
+  if(p.kind==='all')return{pool:Q,grade:'',cls:'note',msg:al?`未入力：全問題（${Q.length}問）から出題（対応学年：${al}）`:`全問題（${Q.length}問）から出題`};
+  if(p.code&&GMap[p.code])return{pool:GMap[p.code],grade:p.code,cls:'note note-ok',msg:`${p.code}向けの問題（${GMap[p.code].length}問）から出題します`};
+  if(p.kind==='elem')return{pool:Q,grade:'',cls:'note note-warn',msg:`※ ${p.code}は対応問題が少ないため学年分けしていません（全問題から出題／対応：${al}）`};
+  if(p.kind==='mid'||p.kind==='high')return{pool:Q,grade:'',cls:'note note-warn',msg:`※ ${p.code}は対応問題がないため学年分けしていません（全問題から出題／対応：${al}）`};
+  return{pool:Q,grade:'',cls:'note note-warn',msg:`※ 「${al}」のいずれかを入力してください（未入力なら全問題から出題）`};
+};
+
+const onGrade=val=>{
+  GInput=val;
+  const st=gradeStatus(val),el=document.getElementById('gm');
+  if(el){el.className=st.cls;el.textContent=st.msg;}
+};
+
+const startQuiz=()=>{
+  const st=gradeStatus(GInput);
+  curGrade=st.grade;
+  go(pick(st.pool));
+};
 
 const home=()=>{
   clearInterval(tm);
-  a.innerHTML='<p>いろんな教科から2問ずつ（計10問）出るよ！<br>1問の制限時間をえらんでね</p><div class="row">'
-    +[0,10,20,30].map(t=>`<button class="${t==L?'on':''}" onclick="L=${t};home()">${t?t+'秒':'なし'}</button>`).join('')
-    +'</div><button class="on" onclick="go(pick(Q))">スタート！</button>';
+  const st=gradeStatus(GInput);
+  const ph=GList.length?`学年を入力（例：${GList.join('、')}）`:'学年を入力';
+  a.innerHTML='<p>いろんな教科から2問ずつ（計10問）出るよ！</p>'
+    +'<form onsubmit="event.preventDefault();startQuiz()">'
+    +`<input id="g" type="text" list="gl" placeholder="${esc(ph)}" value="${esc(GInput)}" oninput="onGrade(this.value)">`
+    +`<datalist id="gl">${GList.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`
+    +`<p id="gm" class="${st.cls}">${esc(st.msg)}</p>`
+    +'<p>1問の制限時間をえらんでね</p><div class="row">'
+    +[0,10,20,30].map(t=>`<button type="button" class="${t==L?'on':''}" onclick="L=${t};home()">${t?t+'秒':'なし'}</button>`).join('')
+    +'</div><button type="submit" class="on">スタート！</button></form>';
 };
 
 const go=l=>{clearInterval(tm);qs=sh(l);an=[];i=0;show()};
@@ -52,7 +189,7 @@ const show=()=>{
   locked=false;
   let q=qs[i],t=L;
   ch=sh(q.slice(2,6).filter(c=>c!==''));
-  a.innerHTML=`<p>${i+1} / ${qs.length}問　【${esc(q[0])}】${t?' ⏰<b id="t">'+t+'</b>秒':''}</p><h2>${escBr(q[1])}</h2>`
+  a.innerHTML=`<p>${i+1} / ${qs.length}問　${curGrade?'['+esc(curGrade)+'] ':''}【${esc(q[0])}】${t?' ⏰<b id="t">'+t+'</b>秒':''}</p><h2>${escBr(q[1])}</h2>`
     +ch.map((c,k)=>`<button id="c${k}" onclick="pk(${k})">${esc(c)}</button>`).join('')
     +'<div id="fb"></div>';
   if(t)tm=setInterval(()=>{const el=document.getElementById('t');if(el)el.textContent=--t;if(t<=0)pk(-1)},1000);
@@ -82,7 +219,7 @@ const nx=()=>{++i<qs.length?show():res()};
 const res=()=>{
   clearInterval(tm);
   ms=qs.filter((q,k)=>an[k]!=q[2]);
-  a.innerHTML=`<h2>${qs.length}問中 ${qs.length-ms.length}問正解！${ms.length?'':'🎉'}</h2>`
+  a.innerHTML=`<h2>${curGrade?esc(curGrade)+'：':''}${qs.length}問中 ${qs.length-ms.length}問正解！${ms.length?'':'🎉'}</h2>`
     +qs.map((q,k)=>`<div class="r">${an[k]==q[2]?'⭕':'❌'}【${esc(q[0])}】${escBr(q[1])}<br>答え：<b>${esc(q[2])}</b>${an[k]==q[2]?'':'（あなた：'+esc(an[k]||'時間切れ')+'）'}${(q[6]||'').trim()?'<br>💡'+escBr(q[6]):''}</div>`).join('')
     +(ms.length?'<button class="on" onclick="go(ms)">まちがえた問題をやり直す</button>':'')
     +'<button onclick="home()">ホームへ</button>';
@@ -91,6 +228,7 @@ const res=()=>{
 fetch(U).then(r=>r.text()).then(t=>{
   Q=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)).table.rows
     .map(r=>(r.c||[]).map(c=>c?String(c.f??c.v??'').trim():'')).filter(r=>r[1]&&r[2]);
+  buildGrades();
   home();
 }).catch(()=>a.innerHTML='<p>読み込みに失敗しました</p>');
 </script>

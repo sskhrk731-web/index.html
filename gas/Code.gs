@@ -16,6 +16,7 @@
  *    「プレイヤー」シートの「付与称号」列（I列）に称号名を入力してください（カンマ区切りで複数可）。
  */
 
+const SPREADSHEET_ID = '1DzSoyWmDpynRQEofMAZoDOwF-1lcZqK9Rh-cMxHIzA4';
 const SHEET_PLAYERS = 'プレイヤー';
 const SHEET_LOGS = '成績ログ';
 const COOLDOWN_MS = 10000;
@@ -341,7 +342,7 @@ function formatRanking_(list, myId, limit, isMonthly) {
 }
 
 function ensureSheet_(name, headers) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SPREADSHEET_ID);
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);

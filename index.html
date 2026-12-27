@@ -241,10 +241,10 @@ function finishRetry(){
 
 const podium=[null,["🥇","レジェンド"],["🥈","グランドマスター"],["🥉","マスター"]];
 const challenges=[
-  ["streak","3回連続で満点をとる"],
-  ["fast","小4・小5・小6の10秒コースでそれぞれ満点をとる"],
-  ["correct","合計500問正解する"],
-  ["courses","全16コースで満点をとる（学年4通り × 制限時間4通り）"]
+  ["streak","過去90日間に3回連続で満点をとる"],
+  ["fast","過去90日間に小4・小5・小6の10秒コースでそれぞれ満点をとる"],
+  ["correct","過去90日間に合計500問正解する"],
+  ["courses","過去90日間に全16コースで満点をとる（学年4通り × 制限時間4通り）"]
 ];
 const localRewards={
 streak:()=>["\u2604\ufe0f", "\u4e09\u9023\u306e\u6d41\u661f"],
@@ -691,10 +691,8 @@ function drawStats(message=""){
   ${titleList(soloAwards())}</div>
   <div class="box"><h2>ランキング称号</h2><p class="note">この3つはランキング限定です。順位が下がっても称号は残ります。</p>
   ${titleList(podiumAwards())}</div>
-  <div class="box"><h2>ひとりで挑戦・隠し称号</h2><p class="note">練習でもランキングでも取れます。やり直しは含みません。</p>
-  ${titleList(extraAwards(),true)}</div>
-  <div class="box"><h2>隠し称号・90日チャレンジ</h2><p class="note">条件を満たすと「？」が称号の名前に変わります。練習とランキングの両方が対象です。過去90日間に10問解き終えた回を数えます。</p>
-  ${titleList(secretAwards(),true)}</div>
+  <div class="box"><h2>隠し称号</h2><p class="note">練習でもランキングでも取れます。やり直しは含みません。</p>
+  ${titleList([...extraAwards(),...secretAwards()],true)}</div>
   ${transferLink()}<div class="box"><h2>最近の記録</h2><p class="note">このブラウザに直近50回分を保存</p>
   ${user.history.map(r=>`<div class="who"><div><b>${esc(r.course)}</b><small>${new Date(r.date).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} ・ ${r.ranked?"ランキング":"練習"}</small></div><b>${Number(r.score)} / 10</b></div>`).join("")||"<p>まだ記録がありません。</p>"}</div>
   <button onclick="home()">ホームへ</button>

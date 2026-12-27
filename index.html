@@ -54,6 +54,9 @@ button:focus-visible{outline:3px solid #8d4800;outline-offset:2px}
 .who small{line-height:1.55}
 .who .medal{flex:none}
 #choice{font-size:16px;max-width:100%;border-radius:9px;padding:8px;background:#fff;border:1px solid #e08b0b;color:#333}
+.who .progress{display:flex;align-items:center;gap:9px;margin-top:5px}
+.progress progress{min-width:0;width:0;flex:1;height:10px;accent-color:#da8000}
+.progress small{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -218,6 +221,24 @@ const basicAwards=()=>[
   ["🌈","学年マスター","小4・小5・小6でそれぞれ満点",user.grades.length>=3],
   ["👑","シャッフル王","満点を5回とる（現在"+user.full+"回）",user.full>=5]
 ];
+const subjects=["国語","算数","理科","社会","英語"];
+const subjectCount=s=>Number(user.bySubject?.[s])||0;
+function goal(icon,title,rule,n,target,hidden=false){
+  const got=n>=target;
+  return [hidden&&!got?"":icon,hidden&&!got?"？？？":title,rule,got,Math.min(n,target),target];
+}
+const soloAwards=()=>[
+  goal("🐣","ルーキー","10問セットを5回解き終える",user.plays,5),
+  goal("🎖️","ベテラン","10問セットを30回解き終える",user.plays,30),
+  ...subjects.map((s,i)=>goal(["✍️","🧮","🔬","🌏","🔤"][i],["言葉の達人","計算の達人","科学者","ものしり博士","イングリッシュエース"][i],s+"で50問正解",subjectCount(s),50)),
+  ["🔁","リベンジ","3問以上まちがえた後、最初のやり直しで全問正解",!!user.comeback]
+];
+let firstRetry=false;
+function finishRetry(){
+  if(savedRound||!firstRetry||qs.length<3||user.comeback||!qs.every((q,k)=>an[k]===q[2]))return;
+  savedRound=true;user.comeback=true;newTitles=["リベンジ"];save();queueBackup();
+}
+
 const podium=[null,["🥇","レジェンド"],["🥈","グランドマスター"],["🥉","マスター"]];
 const challenges=[
   ["streak","3回連続で満点をとる"],
@@ -242,7 +263,7 @@ const secretAwards=()=>challenges.map(([id,rule])=>{
   const entry=user.secrets?.[id];
   return entry?[entry[0],entry[1],rule,true]:["","？？？",rule,false];
 });
-const awards=()=>[...basicAwards(),...podiumAwards(),...secretAwards()];
+const awards=()=>[...basicAwards(),...soloAwards(),...podiumAwards(),...secretAwards()];
 const unlocked=()=>awards().filter(x=>x[3]).map(x=>x[1]);
 const autoBadge=()=>secretAwards().filter(x=>x[3]).at(-1)?.[1]||podiumAwards().find(x=>x[3])?.[1]||unlocked().at(-1)||"挑戦者";
 const chosenBadge=()=>unlocked().includes(user.equipped)?user.equipped:"";
@@ -268,7 +289,7 @@ function picker(){
 }
 const rewardNotice=names=>names.map(x=>'<p class="new">🎉 新しい称号「'+esc(x)+'」</p>').join('');
 function titleList(items,hidden=false){
-  return items.map(([icon,title,rule,got])=>`<div class="who ${got?'':'off'}"><span class="medal">${got?esc(icon):hidden?'❔':'🔒'}</span><div><strong>${esc(title)}</strong><small>${esc(rule)}</small></div>${got?`<button class="equip" aria-label="${esc(title)}をつける" aria-pressed="${chosenBadge()===title}" onclick="equip(this.value)" value="${esc(title)}">${chosenBadge()===title?'選択中':'つける'}</button>`:''}</div>`).join("");
+  return items.map(([icon,title,rule,got,n,target])=>`<div class="who ${got?'':'off'}"><span class="medal">${got?esc(icon):hidden?'❔':'🔒'}</span><div><strong>${esc(title)}</strong><small>${esc(rule)}</small>${target&&!got?`<div class="progress"><progress aria-label="${esc(rule)}" max="${target}" value="${n}"></progress><small>${n} / ${target}</small></div>`:''}</div>${got?`<button class="equip" aria-label="${esc(title)}をつける" aria-pressed="${chosenBadge()===title}" onclick="equip(this.value)" value="${esc(title)}">${chosenBadge()===title?'選択中':'つける'}</button>`:''}</div>`).join("");
 }
 function boardTitle(r){
   if(podium[r.rank])return podium[r.rank].join(" ");
@@ -459,7 +480,7 @@ async function startQuiz(){
   }catch(e){if(v===epoch){home();document.getElementById("err").textContent=e.message}}
 }
 function go(list,retry=false){
-  shell(-1);review=retry;if(retry)round=null;
+  firstRetry=retry&&!review; shell(-1);review=retry;if(retry)round=null;
   qs=round?list:sh(list);an=[];i=0;newTitles=[];savedRound=false;show()
 }
 function show(){
@@ -498,7 +519,7 @@ async function pk(k){
     else{b.className='dim';}
   });
 
-  if(i+1===qs.length&&!review)record();
+  if(i+1===qs.length){if(review)finishRetry();else record()}
   document.getElementById('fb').innerHTML=
     `<div class="r"><b>${ok?'⭕ 正解！':(chosen?'❌ 不正解':'⏰ 時間切れ')}</b><br>答え：<b>${esc(answer)}</b>${ok||!chosen?'':'（選んだ答え：'+esc(chosen)+'）'}${exp?'<br>💡'+escBr(exp):''}</div>`
     +`<button class="on" onclick="this.disabled=true;++i<qs.length?show():result()">${i+1<qs.length?'次の問題へ':'結果と解説を見る'}</button>`;
@@ -509,6 +530,11 @@ function record(){
   if(savedRound)return;savedRound=true;
   const before=unlocked(),score=round?round.score:qs.filter((q,k)=>an[k]===q[2]).length;
   if(round)acceptRewards(round.rewards);
+  user.bySubject??={};
+  qs.forEach((q,k)=>{
+    const s=q[0].trim();
+    if(subjects.includes(s)&&an[k]===q[2])user.bySubject[s]=subjectCount(s)+1;
+  });
   user.plays++;user.total+=score;user.best=Math.max(user.best,score);
   if(score===10){user.full++;if(L===10)user.speed=true;if(curGrade&&!user.grades.includes(curGrade))user.grades.push(curGrade)}
   user.history.unshift({date:Date.now(),score,course:caption(),ranked:!!round});
@@ -571,6 +597,8 @@ function drawStats(message=""){
   ${notice()}<div class="row center box"><div><small>挑戦回数</small><b class="metric">${user.plays}回</b></div><div><small>最高正解数</small><b class="metric">${user.plays?user.best+'問':'—'}</b></div><div><small>正解率</small><b class="metric">${user.plays?Math.round(10*user.total/user.plays)+'%':'—'}</b></div></div>
   <div class="box"><h2>称号コレクション</h2><p class="note">練習でももらえます。やり直しではもらえません。</p>
   ${titleList(basicAwards())}</div>
+  <div class="box"><h2>ひとりで挑戦</h2><p class="note">練習でもランキングでも、10問解くと記録に残ります。やり直しで取れるのは「リベンジ」だけです。</p>
+  ${titleList(soloAwards())}</div>
   <div class="box"><h2>ランキング称号</h2><p class="note">順位が下がっても称号は残ります。</p>
   ${titleList(podiumAwards())}</div>
   <div class="box"><h2>隠し称号</h2><p class="note">条件を満たすと「？」が称号の名前に変わります。対象は過去90日間のランキングの記録です。途中でやめた回は数えません。</p>

@@ -246,6 +246,94 @@ const challenges=[
   ["correct","合計500問正解する"],
   ["courses","全16コースで満点をとる（学年4通り × 制限時間4通り）"]
 ];
+const localRewards={
+streak:()=>["\u2604\ufe0f", "\u4e09\u9023\u306e\u6d41\u661f"],
+fast:()=>["\ud83c\udf2a\ufe0f", "\u75be\u98a8\u306e\u4e09\u51a0\u738b"],
+correct:()=>["\ud83d\udcda", "\u6b69\u304f\u5927\u56f3\u66f8\u9928"],
+courses:()=>["\ud83c\udf0c", "\u5168\u77e5\u306e\u8d85\u8d8a\u8005"],
+hundred:()=>["\u2694\ufe0f", "\u767e\u6226\u932c\u78e8"],
+focus:()=>["\ud83c\udfaf", "\u4e00\u70b9\u7a81\u7834"],
+daily:()=>["\ud83c\udf19", "\u7686\u52e4\u306e\u661f"],
+wall:()=>["\ud83d\udc8e", "\u9244\u58c1"],
+flash:()=>["\u23f3", "\u5239\u90a3"],
+};
+// Keep practice results on the device. No leaderboard registration is required.
+const dayMs=86400000;
+const courseKeys=grades.flatMap(g=>times.map(t=>(g||"全学年")+"・"+(t?t+"秒":"時間制限なし")));
+function unlockLocal(id){
+  user.secrets??={};
+  if(!user.secrets[id])user.secrets[id]=localRewards[id]();
+}
+function updateLocal(row,inWindow=true){
+  const state=user.practice;
+  const day=Math.floor((row.date+9*3600000)/dayMs);
+  if(day!==state.lastDay){
+    state.days=day===state.lastDay+1?state.days+1:1;
+    state.lastDay=day;
+  }
+  if(state.days>=7)unlockLocal("daily");
+  state.wall=row.score>=9?(state.wall||0)+1:0;
+  if(state.wall>=10)unlockLocal("wall");
+  if(!inWindow)return;
+  const p=user.practice,cutoff=row.date-90*dayMs;
+  const slot=courseKeys.indexOf(row.course.replace("・時間なし","・時間制限なし"));
+  const score=Number(row.score);
+  if(score===10){
+    p.streak=p.streak.filter(t=>t>=cutoff).slice(-2);
+    p.streak.push(row.date);
+    if(p.streak.length===3)unlockLocal("streak");
+    if(slot>=0)p.full[slot]=row.date;
+    if([5,9,13].every(k=>p.full[k]>=cutoff))unlockLocal("fast");
+    if(courseKeys.every((_,k)=>p.full[k]>=cutoff))unlockLocal("courses");
+  }else p.streak=[];
+  // Store only positive scores until the threshold is met, bounded to 499 entries.
+  if(!user.secrets?.correct&&score>0){
+    const entries=p.points?p.points.split("."):[];
+    let sum=score;
+    while(entries.length&&parseInt(entries[0].slice(1),36)<cutoff)entries.shift();
+    for(const r of entries)sum+=parseInt(r[0],16);
+    entries.push(score.toString(16)+row.date.toString(36));
+    if(sum>=500){unlockLocal("correct");p.points=""}
+    else p.points=entries.join(".");
+  }
+}
+function initPractice(){
+  if(user.practice)return;
+  user.practice={streak:[],full:{},points:"",runs:{}};
+  if(user.plays>=100)unlockLocal("hundred");
+  const recent=Date.now()-90*dayMs;
+  for(const row of user.history.slice().reverse())updateLocal(row,row.date>=recent);
+}
+
+// Count only time spent answering. Exclude grading, feedback and network delays.
+let shownAt=null,answerMs=0;
+function finishPractice(score){
+  updateLocal(user.history[0]);
+  if(user.plays>=100)unlockLocal("hundred");
+  if(score===10&&qs.length===10&&answerMs>0&&answerMs<=30000)unlockLocal("flash");
+  const runs=user.practice.runs;
+  qs.forEach((q,k)=>{
+    const subject=q[0].trim();
+    if(!subjects.includes(subject))return;
+    runs[subject]=an[k]===q[2]?(runs[subject]||0)+1:0;
+    if(runs[subject]>=30)unlockLocal("focus");
+  });
+}
+function extraAwards(){
+  const p=user.practice||{};
+  const best=Math.max(0,...subjects.map(s=>p.runs?.[s]||0));
+  return [
+    ["hundred","10問セットを100回解き終える",user.plays,100],
+    ["focus","同じ教科で30問連続正解（ほかの教科は数えません）",best,30],
+    ["daily","7日連続で毎日10問解き終える（日本時間）",p.lastDay>=Math.floor((Date.now()+9*3600000)/dayMs)-1?p.days:0,7],
+    ["wall","10回連続で9問以上正解",p.wall||0,10],
+    ["flash","解答時間の合計が30秒以内で10問全問正解（解説と採点の時間は除く）"]
+  ].map(([id,rule,n,target])=>{
+    const entry=user.secrets?.[id];
+    return entry?[...entry,rule,true]:["","？？？",rule,false,n,target];
+  });
+}
+
 function acceptRewards(data){
   if(!data)return;
   user.places??=[];
@@ -263,9 +351,9 @@ const secretAwards=()=>challenges.map(([id,rule])=>{
   const entry=user.secrets?.[id];
   return entry?[entry[0],entry[1],rule,true]:["","？？？",rule,false];
 });
-const awards=()=>[...basicAwards(),...soloAwards(),...podiumAwards(),...secretAwards()];
+const awards=()=>[...basicAwards(),...soloAwards(),...podiumAwards(),...extraAwards(),...secretAwards()];
 const unlocked=()=>awards().filter(x=>x[3]).map(x=>x[1]);
-const autoBadge=()=>secretAwards().filter(x=>x[3]).at(-1)?.[1]||podiumAwards().find(x=>x[3])?.[1]||unlocked().at(-1)||"挑戦者";
+const autoBadge=()=>secretAwards().filter(x=>x[3]).at(-1)?.[1]||extraAwards().filter(x=>x[3]).at(-1)?.[1]||podiumAwards().find(x=>x[3])?.[1]||unlocked().at(-1)||"挑戦者";
 const chosenBadge=()=>unlocked().includes(user.equipped)?user.equipped:"";
 const badge=()=>chosenBadge()||autoBadge();
 function wornBadge(){
@@ -441,7 +529,7 @@ function applyBackup(){
   if(!preview)return;
   try{localStorage.setItem(storageKey,JSON.stringify(preview))}
   catch{byId("transferMsg").textContent="このブラウザには保存できません。別のブラウザでお試しください。";return}
-  user=preview;preview=null;persistent=true;dismissed=true;home();
+  user=preview;initPractice();save();preview=null;persistent=true;dismissed=true;home();
   byId("err").className="new";byId("err").textContent="記録を引き継ぎました。今後はこちらのブラウザで遊んでください。";
 }
 
@@ -480,7 +568,7 @@ async function startQuiz(){
   }catch(e){if(v===epoch){home();document.getElementById("err").textContent=e.message}}
 }
 function go(list,retry=false){
-  firstRetry=retry&&!review; shell(-1);review=retry;if(retry)round=null;
+  answerMs=0;shownAt=null;firstRetry=retry&&!review; shell(-1);review=retry;if(retry)round=null;
   qs=round?list:sh(list);an=[];i=0;newTitles=[];savedRound=false;show()
 }
 function show(){
@@ -490,7 +578,7 @@ function show(){
   a.innerHTML=`<p>${round?'🏆 ':''}${i+1} / ${count}問　${curGrade?'['+esc(curGrade)+'] ':''}【${esc(q[0])}】${t?' ⏰<b id="t">'+t+'</b>秒':''}</p><h2>${escBr(q[1])}</h2>`
     +ch.map((c,k)=>`<button id="c${k}" onclick="pk(${k})">${esc(c)}</button>`).join('')
     +'<div id="fb" aria-live="polite"></div><button class="link" onclick="home()">中断してホームへ</button>';
-  window.scrollTo(0,0);
+  window.scrollTo(0,0);shownAt=performance.now();
   if(L){
     const deadline=Date.now()+1000*L;
     tm=setInterval(()=>{const t=Math.max(0,Math.ceil((deadline-Date.now())/1000));document.getElementById("t").textContent=t;if(!t)pk(-1)},150);
@@ -499,6 +587,7 @@ function show(){
 async function pk(k){
   if(locked)return;
   locked=true;clearInterval(tm);
+  if(shownAt!==null){answerMs+=performance.now()-shownAt;shownAt=null}
   const v=epoch,q=qs[i],fb=document.getElementById("fb");
   ch.forEach((c,j)=>document.getElementById("c"+j).disabled=true);
   if(round){
@@ -527,7 +616,7 @@ async function pk(k){
 };
 
 function record(){
-  if(savedRound)return;savedRound=true;
+  if(savedRound)return;savedRound=true;initPractice();
   const before=unlocked(),score=round?round.score:qs.filter((q,k)=>an[k]===q[2]).length;
   if(round)acceptRewards(round.rewards);
   user.bySubject??={};
@@ -538,7 +627,7 @@ function record(){
   user.plays++;user.total+=score;user.best=Math.max(user.best,score);
   if(score===10){user.full++;if(L===10)user.speed=true;if(curGrade&&!user.grades.includes(curGrade))user.grades.push(curGrade)}
   user.history.unshift({date:Date.now(),score,course:caption(),ranked:!!round});
-  user.history=user.history.slice(0,50);newTitles=unlocked().filter(s=>!before.includes(s));save();queueBackup();
+  finishPractice(score);user.history=user.history.slice(0,50);newTitles=unlocked().filter(s=>!before.includes(s));save();queueBackup();
 }
 
 function result(){
@@ -546,6 +635,7 @@ function result(){
   ms=qs.filter((q,k)=>an[k]!=q[2]);
   a.innerHTML=`<h2>${curGrade?esc(curGrade)+'：':''}${qs.length}問中 ${qs.length-ms.length}問正解！${ms.length?'':'🎉'}</h2>`
 
+    +(!review&&answerMs>0?'<p class="note">解答時間　'+(Math.ceil(answerMs/10)/100).toFixed(2)+'秒</p>':'')
     +wornBadge()+notice()+rewardNotice(newTitles)
     +(round?.rewards?.place?'<p>このコースの順位　<b>'+round.rewards.place+'位</b></p>':'')
     +(round?'<p class="note">「'+esc(user.name)+'」でランキングに登録しました。</p><button onclick="board()">ランキングを見る</button>':'')
@@ -593,15 +683,17 @@ async function stats(){
 }
 function drawStats(message=""){
   a.innerHTML=`<h2>記録・称号</h2><p>${esc(user.name)} <b>${esc(badge())}</b></p><div id="sync" class="note" role="status">${message}</div>
-  ${picker()}<p class="note">集めた称号　${unlocked().length} / ${awards().length}</p>
+  ${picker()}<p class="note">集めた称号　${unlocked().length} / ${awards().length}　（練習で取れる称号　${unlocked().length-podiumAwards().filter(x=>x[3]).length} / ${awards().length-3}）</p>
   ${notice()}<div class="row center box"><div><small>挑戦回数</small><b class="metric">${user.plays}回</b></div><div><small>最高正解数</small><b class="metric">${user.plays?user.best+'問':'—'}</b></div><div><small>正解率</small><b class="metric">${user.plays?Math.round(10*user.total/user.plays)+'%':'—'}</b></div></div>
   <div class="box"><h2>称号コレクション</h2><p class="note">練習でももらえます。やり直しではもらえません。</p>
   ${titleList(basicAwards())}</div>
   <div class="box"><h2>ひとりで挑戦</h2><p class="note">練習でもランキングでも、10問解くと記録に残ります。やり直しで取れるのは「リベンジ」だけです。</p>
   ${titleList(soloAwards())}</div>
-  <div class="box"><h2>ランキング称号</h2><p class="note">順位が下がっても称号は残ります。</p>
+  <div class="box"><h2>ランキング称号</h2><p class="note">この3つはランキング限定です。順位が下がっても称号は残ります。</p>
   ${titleList(podiumAwards())}</div>
-  <div class="box"><h2>隠し称号</h2><p class="note">条件を満たすと「？」が称号の名前に変わります。対象は過去90日間のランキングの記録です。途中でやめた回は数えません。</p>
+  <div class="box"><h2>ひとりで挑戦・隠し称号</h2><p class="note">練習でもランキングでも取れます。やり直しは含みません。</p>
+  ${titleList(extraAwards(),true)}</div>
+  <div class="box"><h2>隠し称号・90日チャレンジ</h2><p class="note">条件を満たすと「？」が称号の名前に変わります。練習とランキングの両方が対象です。過去90日間に10問解き終えた回を数えます。</p>
   ${titleList(secretAwards(),true)}</div>
   ${transferLink()}<div class="box"><h2>最近の記録</h2><p class="note">このブラウザに直近50回分を保存</p>
   ${user.history.map(r=>`<div class="who"><div><b>${esc(r.course)}</b><small>${new Date(r.date).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} ・ ${r.ranked?"ランキング":"練習"}</small></div><b>${Number(r.score)} / 10</b></div>`).join("")||"<p>まだ記録がありません。</p>"}</div>
@@ -614,6 +706,7 @@ async function resetAll(btn){
   try{await waiting;await api("remove");user=fresh();save();online=false;stats()}
   catch(e){btn.disabled=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);document.getElementById("msg").textContent=e.message}
 }
+initPractice();save();
 if(user.backup?.pending)queueBackup();
 home();
 fetch(U).then(r=>r.text()).then(t=>{

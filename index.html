@@ -46,6 +46,14 @@ button:focus-visible{outline:3px solid #8d4800;outline-offset:2px}
 .open{display:block;padding:13px;margin:8px 0;border-radius:12px;background:#ffad31;color:#382100;font-weight:bold;text-decoration:none}
 .code{font:bold clamp(15px,4.4vw,22px) monospace;user-select:all;padding:12px 0;background:#fff8e7;border-radius:10px}
 .note.warn{color:#a82424}
+
+.worn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff2cf;color:#663900;border:1px solid #f2bd52;border-radius:24px;padding:7px 14px;font-size:16px;font-weight:bold;width:auto;margin:0 0 5px;overflow-wrap:anywhere}
+.equip{width:auto;min-width:71px;flex:none;padding:10px 6px;font-size:15px;margin:0;border-radius:10px}
+.equip[aria-pressed=true]{background:#e6f7ed;color:#185a35;border-color:#409662;font-weight:bold}
+.who:has(.equip[aria-pressed=true]){background:#f2fbf5}
+.who small{line-height:1.55}
+.who .medal{flex:none}
+#choice{font-size:16px;max-width:100%;border-radius:9px;padding:8px;background:#fff;border:1px solid #e08b0b;color:#333}
 </style>
 </head>
 <body>
@@ -236,10 +244,31 @@ const secretAwards=()=>challenges.map(([id,rule])=>{
 });
 const awards=()=>[...basicAwards(),...podiumAwards(),...secretAwards()];
 const unlocked=()=>awards().filter(x=>x[3]).map(x=>x[1]);
-const badge=()=>secretAwards().filter(x=>x[3]).at(-1)?.[1]||podiumAwards().find(x=>x[3])?.[1]||unlocked().at(-1)||"挑戦者";
+const autoBadge=()=>secretAwards().filter(x=>x[3]).at(-1)?.[1]||podiumAwards().find(x=>x[3])?.[1]||unlocked().at(-1)||"挑戦者";
+const chosenBadge=()=>unlocked().includes(user.equipped)?user.equipped:"";
+const badge=()=>chosenBadge()||autoBadge();
+function wornBadge(){
+  const item=awards().find(x=>x[3]&&x[1]===badge());
+  return item?`<button class="worn" onclick="stats()" aria-label="称号を変更　${esc(item[1])}">${esc(item[0])} ${esc(item[1])}</button>`:"";
+}
+function equip(title){
+  if(title&&!unlocked().includes(title))return;
+  user.equipped=title;
+  save();queueBackup();
+  const y=window.scrollY;
+  drawStats();
+  window.scrollTo(0,y);
+}
+function picker(){
+  const selected=chosenBadge();
+  return `<div class="box"><label for="choice">つける称号　</label><select id="choice" onchange="equip(this.value)">
+    <option value="">おまかせ（${esc(autoBadge())}）</option>
+    ${unlocked().map(t=>`<option value="${esc(t)}" ${t===selected?'selected':''}>${esc(t)}</option>`).join("")}</select>
+    <p class="note" style="margin:9px 0 0">${unlocked().length?"ホームと結果画面に表示します。":"10問解くと、最初の称号がもらえます。"}</p></div>`;
+}
 const rewardNotice=names=>names.map(x=>'<p class="new">🎉 新しい称号「'+esc(x)+'」</p>').join('');
 function titleList(items,hidden=false){
-  return items.map(([icon,title,rule,got])=>`<div class="who ${got?'':'off'}"><span class="medal">${got?esc(icon):hidden?'❔':'🔒'}</span><div><strong>${esc(title)}</strong><small>${esc(rule)}</small></div>${got?'<span class="chip">獲得</span>':''}</div>`).join("");
+  return items.map(([icon,title,rule,got])=>`<div class="who ${got?'':'off'}"><span class="medal">${got?esc(icon):hidden?'❔':'🔒'}</span><div><strong>${esc(title)}</strong><small>${esc(rule)}</small></div>${got?`<button class="equip" aria-label="${esc(title)}をつける" aria-pressed="${chosenBadge()===title}" onclick="equip(this.value)" value="${esc(title)}">${chosenBadge()===title?'選択中':'つける'}</button>`:''}</div>`).join("");
 }
 function boardTitle(r){
   if(podium[r.rank])return podium[r.rank].join(" ");
@@ -399,7 +428,7 @@ function home(){
   shell(0);round=null;
   const st=selected();
   const ph=GList.length?`学年を入力（例：${GList.join('、')}）`:'学年を入力';
-  a.innerHTML=guide()+'<p>5教科から2問ずつ、全部で10問</p>'
+  a.innerHTML=guide()+wornBadge()+'<p>5教科から2問ずつ、全部で10問</p>'
     +'<form onsubmit="event.preventDefault();startQuiz()">'
     +`<input id="g" aria-label="学年" type="text" list="gl" placeholder="${esc(ph)}" value="${esc(GInput)}" oninput="onGrade(this.value)">`
     +`<datalist id="gl">${GList.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`
@@ -491,7 +520,7 @@ function result(){
   ms=qs.filter((q,k)=>an[k]!=q[2]);
   a.innerHTML=`<h2>${curGrade?esc(curGrade)+'：':''}${qs.length}問中 ${qs.length-ms.length}問正解！${ms.length?'':'🎉'}</h2>`
 
-    +notice()+rewardNotice(newTitles)
+    +wornBadge()+notice()+rewardNotice(newTitles)
     +(round?.rewards?.place?'<p>このコースの順位　<b>'+round.rewards.place+'位</b></p>':'')
     +(round?'<p class="note">「'+esc(user.name)+'」でランキングに登録しました。</p><button onclick="board()">ランキングを見る</button>':'')
     +(user.backup||inLine?transferLink():'')
@@ -538,7 +567,7 @@ async function stats(){
 }
 function drawStats(message=""){
   a.innerHTML=`<h2>記録・称号</h2><p>${esc(user.name)} <b>${esc(badge())}</b></p><div id="sync" class="note" role="status">${message}</div>
-  <p class="note">集めた称号　${unlocked().length} / ${awards().length}</p>
+  ${picker()}<p class="note">集めた称号　${unlocked().length} / ${awards().length}</p>
   ${notice()}<div class="row center box"><div><small>挑戦回数</small><b class="metric">${user.plays}回</b></div><div><small>最高正解数</small><b class="metric">${user.plays?user.best+'問':'—'}</b></div><div><small>正解率</small><b class="metric">${user.plays?Math.round(10*user.total/user.plays)+'%':'—'}</b></div></div>
   <div class="box"><h2>称号コレクション</h2><p class="note">練習でももらえます。やり直しではもらえません。</p>
   ${titleList(basicAwards())}</div>

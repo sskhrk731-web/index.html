@@ -1,84 +1,52 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Study Shuffle</title>
 <style>
-*{box-sizing:border-box}
-:root{color:#342b25;background:#fff8e7;font:16px/1.55 system-ui,"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;--orange:#ef7016;--teal:#116c60;--line:#eddfcb}
-body{max-width:568px;margin:0 auto;padding:20px 16px 48px;overflow-wrap:anywhere}
-header,h1,.row,nav,.line,.who,.bar{display:flex;align-items:center;gap:8px}
-header,.line{justify-content:space-between}
-header{margin-bottom:16px}
-h1,h2,h3,p{margin:0}
-h1{font-size:1.4rem;letter-spacing:-.045em;font-weight:900}
-h1 svg{width:35px}
-h2{font-size:1.35rem;line-height:1.45}
-h3,legend{font-weight:800;font-size:1rem}
-p{margin:8px 0}
-svg{vertical-align:middle;flex-shrink:0}
-button{color:inherit;font:inherit;font-weight:750;border:1.5px solid var(--line);background:white;border-radius:14px;cursor:pointer;padding:12px 10px;min-height:46px;width:100%;touch-action:manipulation;transition:background .12s,transform .12s}
-button:not(:disabled):active{transform:translateY(2px)}
-button:focus-visible{outline:3px solid #0b8c81;outline-offset:2px}
+body{font-family:sans-serif;max-width:600px;margin:auto;padding:16px;background:#fff8e7;color:#333;text-align:center}
+button,input{width:100%;box-sizing:border-box;margin:6px 0;padding:14px;font-size:18px;color:#333;background:#fff;border:2px solid #f90;border-radius:12px}
+button{cursor:pointer}
 button:disabled{cursor:default}
-button.on{color:#8d3900;background:#fff1d8;border:2px solid #fa8b23;padding:11px 5px}
-nav{padding:5px;border-radius:17px;background:#f5e9ce;gap:2px;margin-bottom:18px}
-nav button{border:0;background:none;color:#655648;padding:8px 0;font-size:.9rem;min-height:41px;white-space:nowrap}
-nav button.sel{color:#8f4107;background:white;box-shadow:0 2px 5px #5c31121a;border-radius:13px}
-nav svg{margin-right:4px;vertical-align:-4px}
-.box,.r{border:1px solid var(--line);border-radius:21px;background:white;padding:19px;margin:12px 0;box-shadow:0 3px 0 #77460009}
-.hero{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#ffe394;border:1px solid #ffcf5a;padding:17px 12px 17px 19px;border-radius:21px;overflow:hidden}
-.hero svg{width:31%;max-width:120px}
-.hero h2{font-size:clamp(1.2rem,5vw,1.55rem);margin:4px 0}
-.hero p{font-size:.9rem;margin:2px 0 0;color:#654322}
-.kicker{font-size:.82rem;color:#804009;font-weight:800}
-.row{margin:8px 0}
-.row>*{flex:1;min-width:0}
-.row button{padding-left:1px;padding-right:1px}
-fieldset{padding:0;border:none;margin:0 0 15px;min-width:0}
-legend{padding:0}
-small,.note{color:#726252;font-size:.875rem;font-weight:500}
-.note{margin:5px 0}
-.chip{display:inline-block;padding:4px 10px;background:#e1f4e9;color:var(--teal);font-weight:800;font-size:.82rem;border-radius:20px}
-.primary{background:#fc821c;box-shadow:0 4px 0 #c95502;color:#331f10;border:none;font-size:1.16rem;margin:7px 0;font-weight:850}
-.primary:disabled{opacity:.6}
-.check{display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:800}
-input{width:21px;height:21px;accent-color:var(--teal);margin:0}
-hr{border:0;border-top:1px solid var(--line);margin:17px 0}
-.link{background:none;border:0;color:var(--teal);font-size:.9rem;width:auto;padding:5px 0;text-decoration:underline;text-underline-offset:3px}
-.center{text-align:center}
-.metric{font-size:1.55rem;font-weight:900;display:block}
-.new{color:#824002;background:#fff2d4;border-radius:13px;padding:12px;font-weight:800;margin:12px 0}
-.who{padding:13px 0;line-height:1.4;border-bottom:1px solid #eee6da}
-.who:last-child{border:0}
-.who strong{font-size:.95rem}
-.who div{flex:1}
-.who small{display:block}
-.me{background:#e6f7ed;border-radius:13px;padding:12px 8px}
-.rank{min-width:38px;font-weight:900;text-align:center;color:#7c4a13}
-.points{font-size:1.15rem;font-weight:900}
-.medal{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffedba;font-size:1.4rem}
-.off .medal{background:#efece6;filter:grayscale(1)}
-.off strong,.off .medal{color:#77685d}
-.bar{gap:4px;margin:16px 0}
-.bar i{flex:1;height:7px;border-radius:6px;background:#ede6d8}
-.bar .past{background:#229b80}.bar .wrong{background:#e67360}.bar .now{background:#fa911c}
-.answer{margin:6px 0;text-align:left;font-size:1.08rem;padding:14px;display:flex;align-items:center;gap:12px}
-.answer span{font-size:.88rem;border-radius:50%;background:#fff1dd;color:#974908;min-width:28px;text-align:center;line-height:28px}
-.ok{background:#e6f7ed;border-color:#2e9e5b;color:#1b6b3a}
+input{text-align:center}
+input:focus{outline:none;border-color:#e07b00;box-shadow:0 0 0 3px rgba(255,153,0,.22)}
+.on{background:#f90;color:#fff}
+.ok{background:#e6f7ed;border-color:#2e9e5b;color:#1b6b3a;font-weight:bold}
 .ng{background:#fdecec;border-color:#e05252;color:#a82424}
-.dim{opacity:.6}.warn{color:#a43815}
-.r{border-radius:14px;line-height:1.65;padding:14px}
-details{margin:18px 0}
-summary{cursor:pointer;font-weight:bold;padding:7px 0}
-#fb:empty{display:none}
-@media(max-width:390px){body{padding:14px 11px 35px}.box{padding:15px}nav button{font-size:.84rem}nav svg{margin-right:2px;width:16px}h1{font-size:1.2rem}.hero{padding:14px}.row{gap:5px}}
+.dim{opacity:.55}
+.row{display:flex;gap:6px}
+.r{text-align:left;background:#fff;padding:12px;margin:10px 0;border-radius:12px;line-height:1.6}
+.note{font-size:14px;color:#666;margin:4px 0 12px}
+.note-ok{color:#1b6b3a;font-weight:bold}
+.note-warn{color:#b84a14}
+
+.check{display:inline-flex;gap:7px;align-items:center;margin:9px 0;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:#e07b00;margin:0;padding:0}
+.extra button{font-size:16px;padding:10px 3px}
+.link{background:transparent;border:none;font-size:14px;color:#666;text-decoration:underline;padding:8px}
+.warn{color:#a82424}
+.new,.chip{color:#1b6b3a;font-weight:bold;margin:8px 0}
+.box{background:#fff;padding:12px;margin:10px 0;border-radius:12px}
+.who{display:flex;align-items:center;text-align:left;gap:10px;padding:12px 4px;border-bottom:1px solid #eee}
+.who:last-child{border:0}
+.who div,.box.row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.who div small,.metric{display:block}
+small{font-size:14px;color:#666}
+.metric{font-size:20px}
+.me{background:#e6f7ed;border-radius:10px}
+.medal{font-size:22px}
+.off{color:#666}
+fieldset{border:0;padding:0;margin:12px 0;min-width:0}
+fieldset button{padding:12px 1px}
+summary{cursor:pointer;margin:14px 0;color:#666;font-size:14px}
+button:focus-visible{outline:3px solid #8d4800;outline-offset:2px}
 </style>
-<header><h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#f47819"/><path d="M10 15h4c9 0 10 18 19 18h4l-5-5m5 5-5 5M10 33h4c9 0 10-18 19-18h4l-5-5m5 5-5 5" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Study Shuffle</h1><span id="title" class="chip">挑戦者</span></header>
-<nav id="nav" aria-label="メニュー"></nav>
-<main id="a"></main>
+</head>
+<body>
+<h1>🔀 Study Shuffle</h1>
+<div id="a">読み込み中...</div>
 <script>
-const a=document.getElementById('a'),nav=document.getElementById('nav');
 const U='https://docs.google.com/spreadsheets/d/1DzSoyWmDpynRQEofMAZoDOwF-1lcZqK9Rh-cMxHIzA4/gviz/tq?headers=1';
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const escBr=s=>esc(s).replace(/\r?\n/g,'<br>');
@@ -200,6 +168,23 @@ const buildGrades=()=>{
   GList=Object.keys(GMap).sort((x,y)=>(order.indexOf(x)+1||99)-(order.indexOf(y)+1||99));
 };
 
+const gradeStatus=val=>{
+  const p=parseGrade(val),al=GList.join('・');
+  if(p.kind==='all')return{pool:Q,grade:'',cls:'note',msg:al?`未入力：全問題（${Q.length}問）から出題（対応学年：${al}）`:`全問題（${Q.length}問）から出題`};
+  if(p.code&&GMap[p.code])return{pool:GMap[p.code],grade:p.code,cls:'note note-ok',msg:`${p.code}向けの問題（${GMap[p.code].length}問）から出題します`};
+  if(p.kind==='elem')return{pool:Q,grade:'',cls:'note note-warn',msg:`※ ${p.code}は対応問題が少ないため学年分けしていません（全問題から出題／対応：${al}）`};
+  if(p.kind==='mid'||p.kind==='high')return{pool:Q,grade:'',cls:'note note-warn',msg:`※ ${p.code}は対応問題がないため学年分けしていません（全問題から出題／対応：${al}）`};
+  return{pool:Q,grade:'',cls:'note note-warn',msg:`※ 「${al}」のいずれかを入力してください（未入力なら全問題から出題）`};
+};
+
+const onGrade=val=>{
+  GInput=val;
+  const st=selected(),el=document.getElementById('gm');
+  if(el){el.className=st.cls;el.textContent=st.msg;}
+};
+
+
+const a=document.getElementById('a');
 const endpoint=(location.hostname==="sskhrk731-web.github.io"||location.protocol==="file:"?"https://study-shuffle-rank-731.s4s4-k1.chatgpt.site":"")+"/api/quiz";
 const storageKey="shuffle.v2";
 const fresh=()=>({key:crypto.randomUUID(),history:[],plays:0,total:0,best:-1,full:0,days:[],speed:false,grades:[],name:""});
@@ -212,15 +197,6 @@ const grades=["","小4","小5","小6"],times=[0,10,20,30];
 let online=false,round=null,review=false,view=0,epoch=0,loadFail=false,newTitles=[],savedRound=false;
 const gradeName=()=>curGrade||"全学年",timeName=()=>L?L+"秒":"時間なし";
 const caption=()=>gradeName()+"・"+timeName();
-const trophy=`<svg viewBox="0 0 132 112" aria-hidden="true"><g stroke="#8d4308" stroke-width="3.3" stroke-linejoin="round">
-<path fill="#ffac22" d="M37 24H13Q10 62 52 62L48 50Q27 49 26 35H40ZM95 24H119Q122 62 80 62L84 50Q105 49 106 35H92Z"/>
-<path fill="#ee9112" d="M59 64H73V85H59Z"/><path fill="#fff" d="M48 83H84L90 99H42Z"/>
-<path fill="#ffb81b" d="M34 17H98L94 43Q91 73 66 73T38 43Z"/><path fill="#ffdc4e" stroke="none" d="M40 22H85L82 45Q79 66 62 67Q43 64 41 42Z"/>
-<rect fill="#fff1a0" x="30" y="12" width="72" height="12" rx="6"/>
-<path d="M66 30L72 40L84 42L75 51L77 63L66 57L55 63L57 51L48 42L60 40Z" fill="#fffbea" stroke-width="2.4"/>
-<rect x="37" y="96" width="58" height="8" rx="4" fill="#ec8019"/>
-<path fill="none" stroke-linecap="round" d="M18 9L22 15M109 10L105 16M26 78H12M19 71V85M110 80H120M115 75V85" stroke="#bc5d04"/></g></svg>`;
-const paths=["M4 5h6v14H4z M14 5h6v14h-6z","M4 20v-8h5v8m0 0V5h6v15m0 0v-11h5v11M2 20h20","M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"];
 const awards=()=>[
   ["🌱","はじめの一歩","10問に最後まで挑戦",user.plays>0],
   ["💡","ひらめき名人","8問以上正解",user.best>=8],
@@ -231,11 +207,9 @@ const awards=()=>[
 ];
 const unlocked=()=>awards().filter(x=>x[3]).map(x=>x[1]);
 const badge=()=>unlocked().at(-1)||"挑戦者";
+
 function shell(n){
   clearInterval(tm);view=n;epoch++;
-  document.getElementById("title").textContent=badge();
-  nav.hidden=n<0;nav.style.display=n<0?"none":"flex";
-  nav.innerHTML=["クイズ","ランキング","記録・称号"].map((v,k)=>`<button class="${n===k?'sel':''}" aria-pressed="${n===k}" onclick="[home,board,stats][${k}]()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${paths[k]}"/></svg>${v}</button>`).join("");
   window.scrollTo(0,0);
 }
 async function api(action,params={}){
@@ -252,23 +226,46 @@ function settings(){
   return [["出題する学年",grades,curGrade],["1問の制限時間",times,L]].map(([label,values,value],k)=>
     `<fieldset><legend>${label}</legend><div class="row">${values.map((v,j)=>`<button class="${v===value?'on':''}" aria-pressed="${v===value}" onclick="choose(${k},${j})">${k?v?v+'秒':'なし':v||'全学年'}</button>`).join("")}</div></fieldset>`).join("");
 }
-function choose(k,j){if(k)L=times[j];else curGrade=grades[j];view===1?board():home()}
+
+function choose(k,j){
+  if(k)L=times[j];
+  else GInput=curGrade=grades[j];
+  board();
+}
 function notice(){return persistent?"":'<p class="warn">このブラウザでは記録は一時的です。閉じると消えます。</p>'}
+function selected(){
+  if(Q.length)return gradeStatus(GInput);
+  const code=parseGrade(GInput).code;
+  return {grade:grades.includes(code)?code:"",pool:[],cls:"note",msg:loadFail?"問題の読み込みに失敗しました。ランキングには参加できます。":"読み込み中..."};
+}
 function home(){
   shell(0);round=null;
-  const pool=curGrade?GMap[curGrade]:Q;
-  a.innerHTML=`<div class="hero"><div><span class="kicker">5教科 × 2問</span><h2>今日の10問に挑戦！</h2><p>${user.plays?"これまでの最高記録　"+user.best+"問正解":"8問正解で「ひらめき名人」"}</p></div>${trophy}</div>
-  <div class="box">${settings()}
-  <label class="check"><input type="checkbox" ${online?"checked":""} onchange="online=this.checked;home()">みんなのランキングに参加</label>
-  <p class="note">${online?"自動の名前・コース・最高点・称号が90日間公開されます。":"練習の記録と称号はこのブラウザに保存されます。"}</p>
-  ${notice()}<button id="start" class="primary" onclick="startQuiz()" ${!online&&!pool?.length?"disabled":""}>${online?"ランキングに挑戦！":pool?.length?"スタート！":loadFail?"問題を読み込めませんでした":"問題を読み込み中…"}</button>
-  <div id="err" role="status" class="warn"></div>
-  <p class="note center">${online?"同じ学年・制限時間の人と競うよ":pool?.length?pool.length.toLocaleString('ja-JP')+"問からランダムに出題":loadFail?'<button class="link" onclick="location.reload()">再読み込み</button>':"ランキングには今すぐ参加できるよ"}</p></div>
-  <details><summary>記録はどうやって残るの？</summary><p class="note">同じ端末・ブラウザで続けてね。別の端末、別の開き方、ブラウザのデータを消したあとは別のプレイヤーになるよ。</p><p class="note">ランキングではランダムな識別子で正解数とコース、開始日時をサーバーに記録します。成績は90日間集計し、古い記録は次の挑戦時に消します。名前やメールの入力はいりません。「記録・称号」から削除できます。</p></details>`;
+  const st=selected();
+  const ph=GList.length?`学年を入力（例：${GList.join('、')}）`:'学年を入力';
+  a.innerHTML='<p>いろんな教科から2問ずつ（計10問）出るよ！</p>'
+    +'<form onsubmit="event.preventDefault();startQuiz()">'
+    +`<input id="g" aria-label="学年" type="text" list="gl" placeholder="${esc(ph)}" value="${esc(GInput)}" oninput="onGrade(this.value)">`
+    +`<datalist id="gl">${GList.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`
+    +`<p id="gm" class="${st.cls}">${esc(st.msg)}</p>`
+    +'<p>1問の制限時間をえらんでね</p><div class="row">'
+    +[0,10,20,30].map(t=>`<button type="button" class="${t==L?'on':''}" onclick="L=${t};home()">${t?t+'秒':'なし'}</button>`).join('')
+
+    +`</div><button type="submit" id="start" class="on" ${!online&&!Q.length?'disabled':''}>${online?'ランキングに挑戦！':'スタート！'}</button></form>`
+    +`<label class="check"><input type="checkbox" ${online?'checked':''} onchange="online=this.checked;home()">みんなのランキングに参加</label>`
+    +(online?'<p class="note">自動の名前・コース・最高点・称号が90日間公開されます。</p>':'')
+    +notice()+'<div id="err" role="status" class="warn"></div>'
+    +'<div class="row extra"><button onclick="curGrade=selected().grade;board()">ランキング</button><button onclick="stats()">記録・称号</button></div>'
+    +(loadFail?'<button class="link" onclick="location.reload()">再読み込み</button>':'')
+    +`<details><summary>記録はどうやって残るの？</summary><p class="note">同じ端末・ブラウザで続けてね。別の端末、別の開き方、ブラウザのデータを消したあとは別のプレイヤーになるよ。</p><p class="note">ランキングではランダムな識別子で正解数とコース、開始日時をサーバーに記録します。成績は90日間集計し、古い記録は次の挑戦時に消します。名前やメールの入力はいりません。「記録・称号」から削除できます。</p></details>`;
 }
+
 async function startQuiz(){
-  if(!online){go(pick(curGrade?GMap[curGrade]:Q));return}
-  const btn=document.getElementById("start"),v=epoch;btn.disabled=true;btn.textContent="問題を準備中…";
+  const btn=document.getElementById("start"),v=epoch;
+  if(btn.disabled)return;
+  const st=selected();curGrade=st.grade;
+  if(!online){go(pick(st.pool));return}
+  btn.disabled=true;btn.textContent="問題を準備中…";
+  document.getElementById("g").disabled=true;
   try{
     const data=await api("start");if(v!==epoch)return;
     round=data;user.name=data.name;save();go([data.question],false);
@@ -280,17 +277,15 @@ function go(list,retry=false){
 }
 function show(){
   clearInterval(tm);locked=false;
-  const q=qs[i],count=round?10:qs.length;
+  const q=qs[i],count=round?10:qs.length,t=L;
   ch=round?q.slice(2,6):sh(q.slice(2,6).filter(c=>c!==''));
-  a.innerHTML=`<div class="line"><b>${review?"やり直し":round?"ランキング":"練習"}　${i+1} / ${count} 問</b><span class="chip">${esc(q[0])}</span>${L?'<b id="t">'+L+'秒</b>':''}</div>
-  <div class="bar">${Array.from({length:count},(_,k)=>`<i class="${k<i?an[k]===qs[k][2]?'past':'wrong':k===i?'now':''}"></i>`).join("")}</div>
-  <div class="box"><h2 style="margin-bottom:14px">${escBr(q[1])}</h2>
-  ${ch.map((s,k)=>`<button class="answer" id="c${k}" onclick="pk(${k})"><span>${'ABCD'[k]}</span>${esc(s)}</button>`).join("")}</div>
-  <div id="fb" aria-live="polite"></div><button class="link" onclick="home()">中断してホームへ</button>`;
+  a.innerHTML=`<p>${round?'🏆 ':''}${i+1} / ${count}問　${curGrade?'['+esc(curGrade)+'] ':''}【${esc(q[0])}】${t?' ⏰<b id="t">'+t+'</b>秒':''}</p><h2>${escBr(q[1])}</h2>`
+    +ch.map((c,k)=>`<button id="c${k}" onclick="pk(${k})">${esc(c)}</button>`).join('')
+    +'<div id="fb" aria-live="polite"></div><button class="link" onclick="home()">中断してホームへ</button>';
   window.scrollTo(0,0);
   if(L){
     const deadline=Date.now()+1000*L;
-    tm=setInterval(()=>{const t=Math.max(0,Math.ceil((deadline-Date.now())/1000));document.getElementById("t").textContent=t+"秒";if(!t)pk(-1)},150);
+    tm=setInterval(()=>{const t=Math.max(0,Math.ceil((deadline-Date.now())/1000));document.getElementById("t").textContent=t;if(!t)pk(-1)},150);
   }
 }
 async function pk(k){
@@ -308,12 +303,21 @@ async function pk(k){
   }
   const chosen=k<0?"":ch[k],answer=qs[i][2],ok=chosen===answer,exp=qs[i][6];
   an.push(chosen);
-  ch.forEach((c,j)=>{const b=document.getElementById("c"+j);b.className="answer "+(c===answer?"ok":j===k?"ng":"dim")});
+  ch.forEach((c,idx)=>{
+    const b=document.getElementById('c'+idx);
+    b.disabled=true;
+    if(c===answer){b.className='ok';b.textContent='⭕ '+c;}
+    else if(idx===k){b.className='ng';b.textContent='❌ '+c;}
+    else{b.className='dim';}
+  });
+
   if(i+1===qs.length&&!review)record();
-  fb.innerHTML=`<div class="r"><b>${ok?"⭕ 正解！":chosen?"❌ 不正解":"⏰ 時間切れ"}</b><br>答え：<b>${esc(answer)}</b>${exp?"<br>💡 "+escBr(exp):""}</div>
-  <button class="primary" onclick="this.disabled=true;++i<qs.length?show():result()">${i+1<qs.length?"次の問題へ":"結果を見る"}</button>`;
+  document.getElementById('fb').innerHTML=
+    `<div class="r"><b>${ok?'⭕ 正解！':(chosen?'❌ 不正解':'⏰ 時間切れ')}</b><br>答え：<b>${esc(answer)}</b>${ok?'':'（あなた：'+esc(chosen||'時間切れ')+'）'}${exp?'<br>💡'+escBr(exp):''}</div>`
+    +`<button class="on" onclick="this.disabled=true;++i<qs.length?show():result()">${i+1<qs.length?'次の問題へ':'結果と全問の解説を見る'}</button>`;
   fb.scrollIntoView({block:"nearest"});
-}
+};
+
 function record(){
   if(savedRound)return;savedRound=true;
   const before=unlocked(),score=round?round.score:qs.filter((q,k)=>an[k]===q[2]).length;
@@ -322,20 +326,26 @@ function record(){
   user.history.unshift({date:Date.now(),score,course:caption(),ranked:!!round});
   user.history=user.history.slice(0,50);newTitles=unlocked().filter(s=>!before.includes(s));save();
 }
+
 function result(){
-  shell(-1);ms=qs.filter((q,k)=>an[k]!==q[2]);
-  a.innerHTML=`<div class="hero"><div><b>${review?"やり直し":caption()}</b><h2>${qs.length}問中 ${qs.length-ms.length}問正解！</h2><p>${review?"やり直しは記録の対象外です":round?"ランキングに記録したよ！":"練習おつかれさま！"}</p></div>${trophy}</div>
-  ${notice()}${newTitles.map(x=>'<div class="new">🎉 称号「'+x+'」をゲット！</div>').join('')}
-  ${round?'<p class="center">'+esc(user.name)+'</p><button class="primary" onclick="board()">ランキングを見る</button>':""}
-  ${ms.length?'<button style="margin-top:10px" onclick="go(ms,true)">まちがえた問題をやり直す</button>':""}
-  <div class="row"><button onclick="stats()">記録・称号</button><button onclick="home()">ホームへ</button></div>
-  <h3 style="margin-top:22px">答えと解説</h3>${qs.map((q,k)=>`<div class="r">${an[k]===q[2]?"⭕":"❌"}【${esc(q[0])}】${escBr(q[1])}<br>答え：<b>${esc(q[2])}</b>${an[k]===q[2]?"":"（あなた："+esc(an[k]||"時間切れ")+"）"}${q[6]?"<br>💡 "+escBr(q[6]):""}</div>`).join("")}`;
-}
+  shell(-1);
+  ms=qs.filter((q,k)=>an[k]!=q[2]);
+  a.innerHTML=`<h2>${curGrade?esc(curGrade)+'：':''}${qs.length}問中 ${qs.length-ms.length}問正解！${ms.length?'':'🎉'}</h2>`
+
+    +notice()+newTitles.map(x=>'<p class="new">🎉 称号「'+esc(x)+'」をゲット！</p>').join('')
+    +(round?'<p class="note">'+esc(user.name)+' でランキングに記録したよ！</p><button onclick="board()">ランキングを見る</button>':'')
+    +qs.map((q,k)=>`<div class="r">${an[k]==q[2]?'⭕':'❌'}【${esc(q[0])}】${escBr(q[1])}<br>答え：<b>${esc(q[2])}</b>${an[k]==q[2]?'':'（あなた：'+esc(an[k]||'時間切れ')+'）'}${(q[6]||'').trim()?'<br>💡'+escBr(q[6]):''}</div>`).join('')
+    +(ms.length?'<button class="on" onclick="go(ms,true)">まちがえた問題をやり直す</button>':'')
+    +'<button onclick="home()">ホームへ</button><button onclick="stats()">記録・称号</button>';
+};
+
+
 async function board(){
   shell(1);const v=epoch;
-  a.innerHTML=`<div class="hero"><div><span class="kicker">過去90日間のベストスコア</span><h2>みんなのランキング</h2><p>同じ点数なら同じ順位だよ</p></div>${trophy}</div>
-  <div class="box">${settings()}<div id="list" aria-live="polite">読み込み中…</div></div>
-  <button class="primary" onclick="online=true;home()">このコースに挑戦する</button>
+  a.innerHTML=`<h2>みんなのランキング</h2><p class="note">過去90日間の最高点で比べるよ。同じ点数なら同じ順位！</p>
+  ${settings()}<div id="list" class="box" aria-live="polite">読み込み中…</div>
+  <button class="on" onclick="online=true;home()">このコースに挑戦する</button>
+  <button onclick="home()">ホームへ</button>
   <p class="note">コースごとに1人1記録。上位30人と自分の順位を表示します。ランキングの称号は、そのコースの最高点で決まります。</p>`;
   const list=document.getElementById("list");
   try{
@@ -347,9 +357,11 @@ async function board(){
     ${data.rows.map(r=>`<div class="who ${r.mine?'me':''}"><span class="rank">${r.rank}位</span><div><strong>${esc(r.name)}</strong><small>${r.score===10?L===10?'⚡ 電光石火':'🏆 満点王':r.score>=8?'💡 ひらめき名人':'🌱 はじめの一歩'}${r.mine?' ・ あなた':''}</small></div><b class="points">${r.score}<small> / 10</small></b></div>`).join("")}`;
   }catch(e){list.innerHTML='<p class="warn">'+esc(e.message)+'</p><button onclick="board()">もう一度読み込む</button>'}
 }
+
 function stats(){
   shell(2);
-  a.innerHTML=`<div class="hero"><div><span class="kicker">これまでに集めた称号　${unlocked().length} / ${awards().length}</span><h2>${badge()}</h2><p>${esc(user.name||"このブラウザの記録")}</p></div>${trophy}</div>
+  a.innerHTML=`<h2>記録・称号</h2><p>${esc(user.name)} <b>${badge()}</b></p>
+  <p class="note">これまでに集めた称号　${unlocked().length} / ${awards().length}</p>
   ${notice()}<div class="row center box"><div><small>挑戦回数</small><b class="metric">${user.plays}回</b></div><div><small>最高正解数</small><b class="metric">${user.plays?user.best+'問':'—'}</b></div><div><small>正解率</small><b class="metric">${user.plays?Math.round(10*user.total/user.plays)+'%':'—'}</b></div></div>
   <div class="box"><h2>称号コレクション</h2><p class="note">練習でも集められるよ。やり直しは対象外です。</p>
   ${awards().map(([icon,title,rule,got])=>`<div class="who ${got?'':'off'}"><span class="medal">${got?icon:'🔒'}</span><div><strong>${title}</strong><small>${rule}</small></div>${got?'<span class="chip">獲得</span>':''}</div>`).join("")}</div>
@@ -360,9 +372,9 @@ function stats(){
 }
 async function resetAll(btn){
   if(btn.dataset.ready!=="yes"){btn.dataset.ready="yes";btn.textContent="本当にすべて削除する";return}
-  btn.disabled=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);nav.querySelectorAll('button').forEach(b=>b.disabled=true);
+  btn.disabled=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);
   try{await api("remove");user=fresh();save();online=false;stats()}
-  catch(e){btn.disabled=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);nav.querySelectorAll('button').forEach(b=>b.disabled=false);document.getElementById("msg").textContent=e.message}
+  catch(e){btn.disabled=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);document.getElementById("msg").textContent=e.message}
 }
 home();
 fetch(U).then(r=>r.text()).then(t=>{
@@ -370,4 +382,4 @@ fetch(U).then(r=>r.text()).then(t=>{
     .map(r=>(r.c||[]).map(c=>c?String(c.f??c.v??'').trim():'')).filter(r=>r[1]&&r[2]);
   buildGrades();if(!Q.length)throw Error();
 }).catch(()=>loadFail=true).finally(()=>{if(view===0&&!document.getElementById('start')?.textContent.includes('準備中'))home()});
-</script></html>
+</script></body></html>

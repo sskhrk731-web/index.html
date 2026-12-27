@@ -52,11 +52,18 @@ button:focus-visible{outline:3px solid #8d4800;outline-offset:2px}
 .equip[aria-pressed=true]{background:#e6f7ed;color:#185a35;border-color:#409662;font-weight:bold}
 .who:has(.equip[aria-pressed=true]){background:#f2fbf5}
 .who small{line-height:1.55}
-.who .medal{flex:none}
+.who.award{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 8px;padding:14px 3px}
+.award .medal{grid-row:1;grid-column:1;text-align:center}
+.award strong{grid-row:1;grid-column:2/-1;overflow-wrap:anywhere}
+.award.done strong{grid-column:2}
+.award .equip{grid-row:1;grid-column:3;padding:7px 5px}
+.award .rule,.award .progress{grid-column:2/-1}
+.award.done .progress progress{accent-color:#288453}
+.award.done .progress small{color:#186139}
 #choice{font-size:16px;max-width:100%;border-radius:9px;padding:8px;background:#fff;border:1px solid #e08b0b;color:#333}
 .who .progress{display:flex;align-items:center;gap:9px;margin-top:5px}
 .progress progress{min-width:0;width:0;flex:1;height:10px;accent-color:#da8000}
-.progress small{white-space:nowrap}
+.progress small{white-space:nowrap;min-width:9ch;text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -214,12 +221,12 @@ let online=false,round=null,review=false,view=0,epoch=0,loadFail=false,newTitles
 const gradeName=()=>curGrade||"全学年",timeName=()=>L?L+"秒":"時間制限なし";
 const caption=()=>gradeName()+"・"+timeName();
 const basicAwards=()=>[
-  ["🌱","はじめの一歩","10問解き終える",user.plays>0],
-  ["💡","ひらめき名人","8問以上正解",user.best>=8],
-  ["🏆","満点王","10問すべて正解",user.full>0],
-  ["⚡","電光石火","10秒コースで満点",user.speed],
-  ["🌈","学年マスター","小4・小5・小6でそれぞれ満点",user.grades.length>=3],
-  ["👑","シャッフル王","満点を5回とる（現在"+user.full+"回）",user.full>=5]
+  ["🌱","はじめの一歩","10問解き終える",user.plays>0,0,10],
+  ["💡","ひらめき名人","8問以上正解",user.best>=8,user.best,8],
+  ["🏆","満点王","10問すべて正解",user.full>0,user.best,10],
+  ["⚡","電光石火","10秒コースで満点",user.speed,user.best10,10],
+  ["🌈","学年マスター","小4・小5・小6でそれぞれ満点",user.grades.length>=3,user.grades.length,3],
+  ["👑","シャッフル王","満点を5回とる",user.full>=5,user.full,5]
 ];
 const subjects=["国語","算数","理科","社会","英語"];
 const subjectCount=s=>Number(user.bySubject?.[s])||0;
@@ -298,6 +305,7 @@ function updateLocal(row,inWindow=true){
   }
 }
 function initPractice(){
+  if(user.best10==null)user.best10=Math.max(0,...user.history.filter(r=>r.course?.endsWith("・10秒")).map(r=>r.score));
   if(user.practice)return;
   user.practice={streak:[],full:{},points:"",runs:{}};
   if(user.plays>=100)unlockLocal("hundred");
@@ -330,7 +338,7 @@ function extraAwards(){
     ["flash","解答時間の合計が30秒以内で10問全問正解（解説と採点の時間は除く）"]
   ].map(([id,rule,n,target])=>{
     const entry=user.secrets?.[id];
-    return entry?[...entry,rule,true]:["","？？？",rule,false,n,target];
+    return entry?[...entry,rule,true,n,target]:["","？？？",rule,false,n,target];
   });
 }
 
@@ -346,11 +354,23 @@ function acceptRewards(data){
     if(Array.isArray(entry)&&entry.length===2)user.secrets[id]=entry;
   }
 }
-const podiumAwards=()=>[1,2,3].map(n=>[...podium[n],"どれかのコースで"+n+"位になる",user.places?.includes(n)]);
-const secretAwards=()=>challenges.map(([id,rule])=>{
-  const entry=user.secrets?.[id];
-  return entry?[entry[0],entry[1],rule,true]:["","？？？",rule,false];
-});
+const podiumAwards=()=>[1,2,3].map(n=>[...podium[n],"ランキングで"+n+"位になる（どのコースでも可）",user.places?.includes(n)]);
+function secretAwards(){
+  const p=user.practice||{},cutoff=Date.now()-90*dayMs;
+  const valid=k=>p.full?.[k]>=cutoff;
+  const points=(p.points||"").split(".").reduce((sum,item)=>
+    parseInt(item.slice(1),36)>=cutoff?sum+parseInt(item[0],16):sum,0);
+  const progress={
+    streak:[(p.streak||[]).filter(t=>t>=cutoff).length,3],
+    fast:[[5,9,13].filter(valid).length,3],
+    correct:[points,500],
+    courses:[courseKeys.filter((_,k)=>valid(k)).length,16]
+  };
+  return challenges.map(([id,rule])=>{
+    const entry=user.secrets?.[id];
+    return [entry?.[0]||"",entry?.[1]||"？？？",rule,!!entry,...progress[id]];
+  });
+}
 const awards=()=>[...basicAwards(),...soloAwards(),...podiumAwards(),...extraAwards(),...secretAwards()];
 const unlocked=()=>awards().filter(x=>x[3]).map(x=>x[1]);
 const autoBadge=()=>secretAwards().filter(x=>x[3]).at(-1)?.[1]||extraAwards().filter(x=>x[3]).at(-1)?.[1]||podiumAwards().find(x=>x[3])?.[1]||unlocked().at(-1)||"挑戦者";
@@ -377,7 +397,18 @@ function picker(){
 }
 const rewardNotice=names=>names.map(x=>'<p class="new">🎉 新しい称号「'+esc(x)+'」</p>').join('');
 function titleList(items,hidden=false){
-  return items.map(([icon,title,rule,got,n,target])=>`<div class="who ${got?'':'off'}"><span class="medal">${got?esc(icon):hidden?'❔':'🔒'}</span><div><strong>${esc(title)}</strong><small>${esc(rule)}</small>${target&&!got?`<div class="progress"><progress aria-label="${esc(rule)}" max="${target}" value="${n}"></progress><small>${n} / ${target}</small></div>`:''}</div>${got?`<button class="equip" aria-label="${esc(title)}をつける" aria-pressed="${chosenBadge()===title}" onclick="equip(this.value)" value="${esc(title)}">${chosenBadge()===title?'選択中':'つける'}</button>`:''}</div>`).join("");
+  const chosen=chosenBadge();
+  return items.map(([icon,title,rule,got,n=0,target=1])=>{
+    const value=got?target:Math.min(target,Math.max(0,Number(n)||0));
+    const selected=chosen===title;
+    return `<div class="who award ${got?'done':'off'}">
+      <span class="medal">${got?esc(icon):hidden?'❔':'🔒'}</span>
+      <strong>${esc(title)}</strong>
+      ${got?`<button class="equip" aria-label="${esc(title)}をつける" aria-pressed="${selected}" onclick="equip(this.value)" value="${esc(title)}">${selected?'選択中':'つける'}</button>`:''}
+      <small class="rule">${esc(rule)}</small>
+      <div class="progress"><progress aria-label="${esc(rule)}" max="${target}" value="${value}"></progress><small>${value} / ${target}</small></div>
+    </div>`;
+  }).join("");
 }
 function boardTitle(r){
   if(podium[r.rank])return podium[r.rank].join(" ");
@@ -627,6 +658,7 @@ function record(){
   user.plays++;user.total+=score;user.best=Math.max(user.best,score);
   if(score===10){user.full++;if(L===10)user.speed=true;if(curGrade&&!user.grades.includes(curGrade))user.grades.push(curGrade)}
   user.history.unshift({date:Date.now(),score,course:caption(),ranked:!!round});
+  if(L===10)user.best10=Math.max(user.best10,score);
   finishPractice(score);user.history=user.history.slice(0,50);newTitles=unlocked().filter(s=>!before.includes(s));save();queueBackup();
 }
 
@@ -685,12 +717,8 @@ function drawStats(message=""){
   a.innerHTML=`<h2>記録・称号</h2><p>${esc(user.name)} <b>${esc(badge())}</b></p><div id="sync" class="note" role="status">${message}</div>
   ${picker()}<p class="note">集めた称号　${unlocked().length} / ${awards().length}　（練習で取れる称号　${unlocked().length-podiumAwards().filter(x=>x[3]).length} / ${awards().length-3}）</p>
   ${notice()}<div class="row center box"><div><small>挑戦回数</small><b class="metric">${user.plays}回</b></div><div><small>最高正解数</small><b class="metric">${user.plays?user.best+'問':'—'}</b></div><div><small>正解率</small><b class="metric">${user.plays?Math.round(10*user.total/user.plays)+'%':'—'}</b></div></div>
-  <div class="box"><h2>称号コレクション</h2><p class="note">練習でももらえます。やり直しではもらえません。</p>
-  ${titleList(basicAwards())}</div>
-  <div class="box"><h2>ひとりで挑戦</h2><p class="note">練習でもランキングでも、10問解くと記録に残ります。やり直しで取れるのは「リベンジ」だけです。</p>
-  ${titleList(soloAwards())}</div>
-  <div class="box"><h2>ランキング称号</h2><p class="note">この3つはランキング限定です。順位が下がっても称号は残ります。</p>
-  ${titleList(podiumAwards())}</div>
+  <div class="box"><h2>通常称号</h2><p class="note">順位の称号はランキング限定です。やり直しで取れるのは「リベンジ」だけです。</p>
+  ${titleList([...basicAwards(),...soloAwards(),...podiumAwards()])}</div>
   <div class="box"><h2>隠し称号</h2><p class="note">練習でもランキングでも取れます。やり直しは含みません。</p>
   ${titleList([...extraAwards(),...secretAwards()],true)}</div>
   ${transferLink()}<div class="box"><h2>最近の記録</h2><p class="note">このブラウザに直近50回分を保存</p>

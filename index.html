@@ -41,6 +41,11 @@ fieldset{border:0;padding:0;margin:12px 0;min-width:0}
 fieldset button{padding:12px 1px}
 summary{cursor:pointer;margin:14px 0;color:#666;font-size:14px}
 button:focus-visible{outline:3px solid #8d4800;outline-offset:2px}
+
+.guide{border:2px solid #f90;line-height:1.55}
+.open{display:block;padding:13px;margin:8px 0;border-radius:12px;background:#ffad31;color:#382100;font-weight:bold;text-decoration:none}
+.code{font:bold clamp(15px,4.4vw,22px) monospace;user-select:all;padding:12px 0;background:#fff8e7;border-radius:10px}
+.note.warn{color:#a82424}
 </style>
 </head>
 <body>
@@ -270,11 +275,131 @@ function selected(){
   const code=parseGrade(GInput).code;
   return {grade:grades.includes(code)?code:"",pool:[],cls:"note",msg:loadFail?"問題の読み込みに失敗しました。ランキングには参加できます。":"読み込み中..."};
 }
+const byId=id=>document.getElementById(id);
+const inLine=/Line\//i.test(navigator.userAgent);
+let dismissed=false,waiting=Promise.resolve(),preview=null;
+const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const pretty=s=>s.match(/.{4}/g).join("-");
+const dateLabel=t=>new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+const pageUrl=()=>location.origin+location.pathname;
+function guide(){
+  if(!inLine||dismissed)return "";
+  return `<section class="box guide"><b>LINEで開いています</b>
+    <p class="note">次に開くとき、記録が残らないことがあります。いつも使うブラウザで開いて、ブックマークしておくと安心です。</p>
+    ${user.plays||user.name?'<button onclick="transfer()">今の記録を引き継ぐ</button><small>ブラウザを変える前にコードを控えてください。</small>':""}
+    <a class="open" href="${esc(pageUrl())}?openExternalBrowser=1">外部ブラウザで開く</a>
+    <small>開けないときは、LINEのメニューからブラウザで開くか、下のURLをコピーしてください。</small>
+    <div class="row extra"><button onclick="copyText(this,pageUrl())">URLをコピー</button><button onclick="dismissed=true;home()">このまま続ける</button></div></section>`;
+}
+async function copyText(btn,value){
+  try{await navigator.clipboard.writeText(value);btn.textContent="コピーしました"}
+  catch{const input=document.createElement("input");input.readOnly=true;input.value=value;btn.after(input);input.select();btn.textContent="長押しでコピー"}
+}
+const encode=s=>new TextEncoder().encode(s);
+async function keys(code){
+  const digest=label=>crypto.subtle.digest("SHA-256",encode(label+code));
+  const lookup=Array.from(new Uint8Array(await digest("shuffle-slot-v1:")),n=>n.toString(16).padStart(2,"0")).join("");
+  const key=await crypto.subtle.importKey("raw",await digest("shuffle-key-v1:"),"AES-GCM",false,["encrypt","decrypt"]);
+  return {lookup,key};
+}
+async function upload(owner){
+  const b=owner.backup;
+  const {lookup,key}=await keys(b.code);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const raw=encode(JSON.stringify({...owner,backup:undefined}));
+  const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,raw);
+  const payload=btoa(String.fromCharCode(...iv,...new Uint8Array(data)));
+  const res=await api("backup",{key:owner.key,lookup,payload,revision:b.revision});
+  b.updated=res.updated;b.revision=res.revision;
+}
+function statusText(){
+  const b=user.backup;
+  return !b?"":b.error?"引き継ぎ用の保存ができませんでした。":b.pending?"引き継ぎ用に保存中…":"引き継ぎ用に保存済み　"+dateLabel(b.updated);
+}
+function queueBackup(){
+  const owner=user,b=owner.backup;
+  if(!b)return waiting;
+  b.pending=true;b.error="";save();
+  const job=waiting.then(async()=>{
+    try{await upload(owner);b.error=""}catch(e){b.error=e.message}
+    if(user===owner&&b===owner.backup&&job===waiting){
+      b.pending=false;save();
+      const el=byId("backupState");if(el)el.textContent=statusText();
+    }
+  });
+  waiting=job;return job;
+}
+function transferLink(){
+  return '<button class="link" onclick="transfer()">記録の引き継ぎ</button><div class="note" role="status" id="backupState">'+esc(statusText())+'</div>';
+}
+function transfer(show=false){
+  shell(3);preview=null;
+  const b=user.backup;
+  a.innerHTML=`<h2>記録の引き継ぎ</h2>${notice()}
+  <section class="box"><b>今の記録を残す</b>
+  <p>${esc(user.name)}　挑戦 ${user.plays}回 ・ 称号 ${unlocked().length}個</p>
+  <p class="note">コードを作ると、成績・称号・最近50回の記録とランキング用のIDを暗号化してサーバーに保存します。保存期間は最後の保存から90日間。10問解くたびに更新します。</p>
+  <p class="warn note">コードは自分だけのものです。ほかの人に見せたり、送ったりしないでください。</p>
+  ${b?`<p id="backupState" role="status">${esc(statusText())}</p>
+  ${b.error?'<p class="warn">'+esc(b.error)+'</p>':''}
+  ${show?`<div class="code">${pretty(b.code)}</div><button class="on" onclick="copyText(this,pretty(user.backup.code))">コードをコピー</button>
+  <p class="note">コードをメモしてから、いつも使うブラウザで「記録の引き継ぎ」を開き、下の入力欄に貼り付けてください。</p>
+  ${inLine?'<a class="open" href="'+esc(pageUrl())+'?openExternalBrowser=1">外部ブラウザで開く</a>':''}
+  <button class="link" onclick="transfer()">コードを隠す</button>`:'<button onclick="transfer(true)">コードを見る</button>'}
+  <button onclick="manageBackup('save')">今の記録を保存</button>
+  <details><summary>コードを無効にする</summary>サーバーの引き継ぎ用データを消します。このブラウザの記録は残ります。<button class="warn" onclick="manageBackup('drop')">コードと保存データを削除</button></details>`:
+  '<button class="on" onclick="manageBackup(\'create\')">コードを作る</button>'}</section>
+  <section class="box"><label for="code"><b>コードで記録を戻す</b></label>
+  <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="48" placeholder="英数字20文字">
+  <button onclick="manageBackup('restore')">記録を確認する</button>
+  <div id="preview"></div></section><p class="warn" id="transferMsg" role="alert"></p>
+  <button onclick="home()">ホームへ</button>`;
+  byId("code").oninput=()=>{preview=null;byId("preview").textContent=""};
+}
+async function manageBackup(action){
+  const msg=byId("transferMsg"),field=byId("code");
+  const code=field.value.normalize("NFKC").toUpperCase().replace(/[\s-]/g,"");
+  field.disabled=true;
+  a.querySelectorAll("button").forEach(el=>el.disabled=true);
+  msg.textContent="通信中…";byId("preview").textContent="";preview=null;
+  try{
+    await waiting;
+    if(action==="create"){
+      const b={code:Array.from(crypto.getRandomValues(new Uint8Array(20)),n=>alphabet[n%32]).join(""),revision:0};
+      await upload({...user,backup:b});user.backup=b;save();transfer(true);return;
+    }
+    if(action==="drop"){
+      await api("dropBackup");delete user.backup;save();transfer();return;
+    }
+    if(action==="save"){await queueBackup();transfer();return}
+    if(code.length!==20||[...code].some(c=>!alphabet.includes(c)))throw Error("コードは英数字20文字です。");
+    const {lookup,key}=await keys(code);
+    const {payload,revision,updated}=await api("restore",{lookup});
+    const bytes=Uint8Array.from(atob(payload),c=>c.charCodeAt(0));
+    const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},key,bytes.slice(12));
+    const next=JSON.parse(new TextDecoder().decode(plain));
+    if(!Array.isArray(next.history)||!Array.isArray(next.grades)||!Number.isSafeInteger(next.plays)||!/^[-0-9a-f]{36}$/.test(next.key))throw Error("記録を読み取れませんでした。");
+    next.backup={code,revision,updated};preview=next;
+    msg.textContent="";
+    byId("preview").innerHTML=`<b>保存した記録（${dateLabel(updated)}）</b><p>${esc(next.name)}　挑戦 ${next.plays}回</p>
+    <p class="warn">今の記録（${user.plays}回）をこの記録に置き換えます。2つの記録は合算できません。</p>
+    <button class="on" onclick="applyBackup()">この記録に切り替える</button><button onclick="transfer()">キャンセル</button>`;
+  }catch(e){msg.textContent=e.name==="OperationError"?"記録を読み取れませんでした。":e.message}
+  finally{field.disabled=false;a.querySelectorAll("button").forEach(el=>el.disabled=false)}
+}
+function applyBackup(){
+  if(!preview)return;
+  try{localStorage.setItem(storageKey,JSON.stringify(preview))}
+  catch{byId("transferMsg").textContent="このブラウザには保存できません。別のブラウザでお試しください。";return}
+  user=preview;preview=null;persistent=true;dismissed=true;home();
+  byId("err").className="new";byId("err").textContent="記録を引き継ぎました。今後はこちらのブラウザで遊んでください。";
+}
+
 function home(){
   shell(0);round=null;
   const st=selected();
   const ph=GList.length?`学年を入力（例：${GList.join('、')}）`:'学年を入力';
-  a.innerHTML='<p>5教科から2問ずつ、全部で10問</p>'
+  a.innerHTML=guide()+'<p>5教科から2問ずつ、全部で10問</p>'
     +'<form onsubmit="event.preventDefault();startQuiz()">'
     +`<input id="g" aria-label="学年" type="text" list="gl" placeholder="${esc(ph)}" value="${esc(GInput)}" oninput="onGrade(this.value)">`
     +`<datalist id="gl">${GList.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`
@@ -287,8 +412,9 @@ function home(){
     +(online?'<p class="note">自動で決まる名前と、コース・最高点・称号が90日間公開されます。</p>':'')
     +notice()+'<div id="err" role="status" class="warn"></div>'
     +'<div class="row extra"><button onclick="curGrade=selected().grade;board()">ランキング</button><button onclick="stats()">記録・称号</button></div>'
+    +transferLink()
     +(loadFail?'<button class="link" onclick="location.reload()">再読み込み</button>':'')
-    +`<details><summary>記録の保存と削除</summary><p class="note">記録はこのブラウザに残ります。端末やブラウザを変えたり、ブラウザのデータを消したりすると、別のプレイヤーになります。</p><p class="note">ランキングに参加すると、サーバーにランダムなIDと正解数、コース、開始日時を保存します。名前やメールアドレスの入力は不要です。</p><p class="note">集計は過去90日分です。90日を過ぎた記録は次の挑戦時に消えます。自分の記録は「記録・称号」から削除できます。</p></details>`;
+    +`<details><summary>記録の保存と削除</summary><p class="note">記録はこのブラウザに残ります。端末やブラウザを変えたり、ブラウザのデータを消したりすると、別のプレイヤーになります。事前に「記録の引き継ぎ」でコードを作ると、別のブラウザでも記録を戻せます。</p><p class="note">ランキングに参加すると、サーバーにランダムなIDと正解数、コース、開始日時を保存します。名前やメールアドレスの入力は不要です。</p><p class="note">集計は過去90日分です。90日を過ぎた記録は次の挑戦時に消えます。自分の記録は「記録・称号」から削除できます。</p></details>`;
 }
 
 async function startQuiz(){
@@ -357,7 +483,7 @@ function record(){
   user.plays++;user.total+=score;user.best=Math.max(user.best,score);
   if(score===10){user.full++;if(L===10)user.speed=true;if(curGrade&&!user.grades.includes(curGrade))user.grades.push(curGrade)}
   user.history.unshift({date:Date.now(),score,course:caption(),ranked:!!round});
-  user.history=user.history.slice(0,50);newTitles=unlocked().filter(s=>!before.includes(s));save();
+  user.history=user.history.slice(0,50);newTitles=unlocked().filter(s=>!before.includes(s));save();queueBackup();
 }
 
 function result(){
@@ -368,6 +494,7 @@ function result(){
     +notice()+rewardNotice(newTitles)
     +(round?.rewards?.place?'<p>このコースの順位　<b>'+round.rewards.place+'位</b></p>':'')
     +(round?'<p class="note">「'+esc(user.name)+'」でランキングに登録しました。</p><button onclick="board()">ランキングを見る</button>':'')
+    +(user.backup||inLine?transferLink():'')
     +qs.map((q,k)=>`<div class="r">${an[k]==q[2]?'⭕':'❌'}【${esc(q[0])}】${escBr(q[1])}<br>答え：<b>${esc(q[2])}</b>${an[k]==q[2]?'':an[k]?'（選んだ答え：'+esc(an[k])+'）':'（時間切れ）'}${(q[6]||'').trim()?'<br>💡'+escBr(q[6]):''}</div>`).join('')
     +(ms.length?'<button class="on" onclick="go(ms,true)">まちがえた問題をやり直す</button>':'')
     +'<button onclick="home()">ホームへ</button><button onclick="stats()">記録・称号</button>';
@@ -386,7 +513,7 @@ async function board(){
     const data=await api("board");if(v!==epoch)return;
     const mine=data.rows.find(r=>r.mine);
     const before=unlocked();
-    if(mine&&mine.rank<=3){acceptRewards({places:[mine.rank]});save()}
+    if(mine&&mine.rank<=3&&!user.places?.includes(mine.rank)){acceptRewards({places:[mine.rank]});save();queueBackup()}
     list.innerHTML=rewardNotice(unlocked().filter(x=>!before.includes(x)))+`<p class="note">あなたの名前　${esc(data.name)}</p>
     ${mine?`<div class="new">あなたの順位　${mine.rank}位 / ${data.total}人</div>`:""}
     ${!data.total?'<div class="center new">このコースにはまだ記録がありません。</div>':""}
@@ -404,7 +531,7 @@ async function stats(){
     const before=unlocked();
     acceptRewards(data);
     const earned=unlocked().filter(x=>!before.includes(x));
-    if(earned.length){save();drawStats(rewardNotice(earned))}
+    if(earned.length){save();queueBackup();drawStats(rewardNotice(earned))}
   }catch{
     if(epoch===v)document.getElementById("sync").textContent="ランキングの称号を確認できませんでした。保存済みの称号を表示しています。";
   }
@@ -419,17 +546,18 @@ function drawStats(message=""){
   ${titleList(podiumAwards())}</div>
   <div class="box"><h2>隠し称号</h2><p class="note">条件を満たすと「？」が称号の名前に変わります。対象は過去90日間のランキングの記録です。途中でやめた回は数えません。</p>
   ${titleList(secretAwards(),true)}</div>
-  <div class="box"><h2>最近の記録</h2><p class="note">このブラウザに直近50回分を保存</p>
+  ${transferLink()}<div class="box"><h2>最近の記録</h2><p class="note">このブラウザに直近50回分を保存</p>
   ${user.history.map(r=>`<div class="who"><div><b>${esc(r.course)}</b><small>${new Date(r.date).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} ・ ${r.ranked?"ランキング":"練習"}</small></div><b>${Number(r.score)} / 10</b></div>`).join("")||"<p>まだ記録がありません。</p>"}</div>
   <button onclick="home()">ホームへ</button>
-  <details><summary>記録の管理</summary><p class="note">このプレイヤーの学習記録と称号、みんなのランキングの記録をすべて消します。もとには戻せません。</p><button onclick="resetAll(this)" class="warn">記録を削除する</button><p id="msg" role="alert"></p></details>`;
+  <details><summary>記録の管理</summary><p class="note">このブラウザの学習記録と称号、引き継ぎ用データ、みんなのランキングの記録をすべて消します。もとには戻せません。</p><button onclick="resetAll(this)" class="warn">記録を削除する</button><p id="msg" role="alert"></p></details>`;
 }
 async function resetAll(btn){
   if(btn.dataset.ready!=="yes"){btn.dataset.ready="yes";btn.textContent="本当にすべて削除する";return}
   btn.disabled=true;document.querySelectorAll("button").forEach(b=>b.disabled=true);
-  try{await api("remove");user=fresh();save();online=false;stats()}
+  try{await waiting;await api("remove");user=fresh();save();online=false;stats()}
   catch(e){btn.disabled=false;document.querySelectorAll("button").forEach(b=>b.disabled=false);document.getElementById("msg").textContent=e.message}
 }
+if(user.backup?.pending)queueBackup();
 home();
 fetch(U).then(r=>r.text()).then(t=>{
   Q=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)).table.rows

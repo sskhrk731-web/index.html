@@ -170,11 +170,11 @@ const buildGrades=()=>{
 
 const gradeStatus=val=>{
   const p=parseGrade(val),al=GList.join('・');
-  if(p.kind==='all')return{pool:Q,grade:'',cls:'note',msg:al?`未入力：全問題（${Q.length}問）から出題（対応学年：${al}）`:`全問題（${Q.length}問）から出題`};
-  if(p.code&&GMap[p.code])return{pool:GMap[p.code],grade:p.code,cls:'note note-ok',msg:`${p.code}向けの問題（${GMap[p.code].length}問）から出題します`};
-  if(p.kind==='elem')return{pool:Q,grade:'',cls:'note note-warn',msg:`※ ${p.code}は対応問題が少ないため学年分けしていません（全問題から出題／対応：${al}）`};
-  if(p.kind==='mid'||p.kind==='high')return{pool:Q,grade:'',cls:'note note-warn',msg:`※ ${p.code}は対応問題がないため学年分けしていません（全問題から出題／対応：${al}）`};
-  return{pool:Q,grade:'',cls:'note note-warn',msg:`※ 「${al}」のいずれかを入力してください（未入力なら全問題から出題）`};
+  if(p.kind==='all')return{pool:Q,grade:'',cls:'note',msg:al?`学年の入力は自由です。空欄なら全学年から出題（全${Q.length}問）`:`全${Q.length}問から出ます。`};
+  if(p.code&&GMap[p.code])return{pool:GMap[p.code],grade:p.code,cls:'note note-ok',msg:`${p.code}の${GMap[p.code].length}問から出ます。`};
+  if(p.kind==='elem')return{pool:Q,grade:'',cls:'note note-warn',msg:`${p.code}の問題はまだ少ないので、全学年から出ます。選べる学年は${al}です。`};
+  if(p.kind==='mid'||p.kind==='high')return{pool:Q,grade:'',cls:'note note-warn',msg:`${p.code}の問題はまだありません。全学年から出ます。選べる学年は${al}です。`};
+  return{pool:Q,grade:'',cls:'note note-warn',msg:`${al}から選んでください。このまま始めると全学年から出ます。`};
 };
 
 const onGrade=val=>{
@@ -195,22 +195,22 @@ if(!user)user=fresh();
 save();
 const grades=["","小4","小5","小6"],times=[0,10,20,30];
 let online=false,round=null,review=false,view=0,epoch=0,loadFail=false,newTitles=[],savedRound=false;
-const gradeName=()=>curGrade||"全学年",timeName=()=>L?L+"秒":"時間なし";
+const gradeName=()=>curGrade||"全学年",timeName=()=>L?L+"秒":"時間制限なし";
 const caption=()=>gradeName()+"・"+timeName();
 const basicAwards=()=>[
-  ["🌱","はじめの一歩","10問に最後まで挑戦",user.plays>0],
+  ["🌱","はじめの一歩","10問解き終える",user.plays>0],
   ["💡","ひらめき名人","8問以上正解",user.best>=8],
   ["🏆","満点王","10問すべて正解",user.full>0],
   ["⚡","電光石火","10秒コースで満点",user.speed],
   ["🌈","学年マスター","小4・小5・小6でそれぞれ満点",user.grades.length>=3],
-  ["👑","シャッフル王","満点を5回とる（今 "+user.full+" 回）",user.full>=5]
+  ["👑","シャッフル王","満点を5回とる（現在"+user.full+"回）",user.full>=5]
 ];
 const podium=[null,["🥇","黄金の王者"],["🥈","白銀の賢者"],["🥉","青銅の騎士"]];
 const challenges=[
-  ["streak","3回連続で10問すべて正解する"],
+  ["streak","3回連続で満点をとる"],
   ["fast","小4・小5・小6の10秒コースでそれぞれ満点をとる"],
-  ["correct","合計500問に正解する"],
-  ["courses","全16コース（学年4種類 × 制限時間4種類）で満点をとる"]
+  ["correct","合計500問正解する"],
+  ["courses","全16コースで満点をとる（学年4通り × 制限時間4通り）"]
 ];
 function acceptRewards(data){
   if(!data)return;
@@ -232,7 +232,7 @@ const secretAwards=()=>challenges.map(([id,rule])=>{
 const awards=()=>[...basicAwards(),...podiumAwards(),...secretAwards()];
 const unlocked=()=>awards().filter(x=>x[3]).map(x=>x[1]);
 const badge=()=>secretAwards().filter(x=>x[3]).at(-1)?.[1]||podiumAwards().find(x=>x[3])?.[1]||unlocked().at(-1)||"挑戦者";
-const rewardNotice=names=>names.map(x=>'<p class="new">🎉 称号「'+esc(x)+'」をゲット！</p>').join('');
+const rewardNotice=names=>names.map(x=>'<p class="new">🎉 新しい称号「'+esc(x)+'」</p>').join('');
 function titleList(items,hidden=false){
   return items.map(([icon,title,rule,got])=>`<div class="who ${got?'':'off'}"><span class="medal">${got?esc(icon):hidden?'❔':'🔒'}</span><div><strong>${esc(title)}</strong><small>${esc(rule)}</small></div>${got?'<span class="chip">獲得</span>':''}</div>`).join("");
 }
@@ -250,8 +250,8 @@ async function api(action,params={}){
     r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},credentials:"omit",
       body:JSON.stringify({action,key:user.key,grade:curGrade,limit:L,...params}),signal:AbortSignal.timeout(18000)});
     body=await r.json();
-  }catch{throw Error("通信できなかったよ。接続を確認してね。")}
-  if(!r.ok)throw Error(body.error||"もう一度試してね。");
+  }catch{throw Error("通信できませんでした。ネットにつながっているか確認してください。")}
+  if(!r.ok)throw Error(body.error||"もう一度お試しください。");
   return body;
 }
 function settings(){
@@ -264,7 +264,7 @@ function choose(k,j){
   else GInput=curGrade=grades[j];
   board();
 }
-function notice(){return persistent?"":'<p class="warn">このブラウザでは記録は一時的です。閉じると消えます。</p>'}
+function notice(){return persistent?"":'<p class="warn">このブラウザを閉じると記録が消えます。</p>'}
 function selected(){
   if(Q.length)return gradeStatus(GInput);
   const code=parseGrade(GInput).code;
@@ -274,21 +274,21 @@ function home(){
   shell(0);round=null;
   const st=selected();
   const ph=GList.length?`学年を入力（例：${GList.join('、')}）`:'学年を入力';
-  a.innerHTML='<p>いろんな教科から2問ずつ（計10問）出るよ！</p>'
+  a.innerHTML='<p>5教科から2問ずつ、全部で10問</p>'
     +'<form onsubmit="event.preventDefault();startQuiz()">'
     +`<input id="g" aria-label="学年" type="text" list="gl" placeholder="${esc(ph)}" value="${esc(GInput)}" oninput="onGrade(this.value)">`
     +`<datalist id="gl">${GList.map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`
     +`<p id="gm" class="${st.cls}">${esc(st.msg)}</p>`
-    +'<p>1問の制限時間をえらんでね</p><div class="row">'
+    +'<p>1問の制限時間</p><div class="row">'
     +[0,10,20,30].map(t=>`<button type="button" class="${t==L?'on':''}" onclick="L=${t};home()">${t?t+'秒':'なし'}</button>`).join('')
 
-    +`</div><button type="submit" id="start" class="on" ${!online&&!Q.length?'disabled':''}>${online?'ランキングに挑戦！':'スタート！'}</button></form>`
-    +`<label class="check"><input type="checkbox" ${online?'checked':''} onchange="online=this.checked;home()">みんなのランキングに参加</label>`
-    +(online?'<p class="note">自動の名前・コース・最高点・称号が90日間公開されます。</p>':'')
+    +`</div><button type="submit" id="start" class="on" ${!online&&!Q.length?'disabled':''}>${online?'ランキングに挑戦':'スタート'}</button></form>`
+    +`<label class="check"><input type="checkbox" ${online?'checked':''} onchange="online=this.checked;home()">ランキングに参加する</label>`
+    +(online?'<p class="note">自動で決まる名前と、コース・最高点・称号が90日間公開されます。</p>':'')
     +notice()+'<div id="err" role="status" class="warn"></div>'
     +'<div class="row extra"><button onclick="curGrade=selected().grade;board()">ランキング</button><button onclick="stats()">記録・称号</button></div>'
     +(loadFail?'<button class="link" onclick="location.reload()">再読み込み</button>':'')
-    +`<details><summary>記録はどうやって残るの？</summary><p class="note">同じ端末・ブラウザで続けてね。別の端末、別の開き方、ブラウザのデータを消したあとは別のプレイヤーになるよ。</p><p class="note">ランキングではランダムな識別子で正解数とコース、開始日時をサーバーに記録します。成績は90日間集計し、古い記録は次の挑戦時に消します。名前やメールの入力はいりません。「記録・称号」から削除できます。</p></details>`;
+    +`<details><summary>記録の保存と削除</summary><p class="note">記録はこのブラウザに残ります。端末やブラウザを変えたり、ブラウザのデータを消したりすると、別のプレイヤーになります。</p><p class="note">ランキングに参加すると、サーバーにランダムなIDと正解数、コース、開始日時を保存します。名前やメールアドレスの入力は不要です。</p><p class="note">集計は過去90日分です。90日を過ぎた記録は次の挑戦時に消えます。自分の記録は「記録・称号」から削除できます。</p></details>`;
 }
 
 async function startQuiz(){
@@ -331,7 +331,7 @@ async function pk(k){
       const out=await api("answer",{step:i,id:round.id,choice:k});if(v!==epoch)return;
       qs[i]=[q[0],q[1],ch[out.correct],...ch.filter((_,j)=>j!==out.correct),out.explanation];
       if(out.next)qs.push(out.next);else {round.score=out.score;round.rewards=out.rewards;}
-    }catch(e){if(v===epoch)fb.innerHTML=`<p class="warn">${esc(e.message)}</p><button onclick="this.disabled=true;locked=false;pk(${k})">同じ答えを再送信</button>`;return}
+    }catch(e){if(v===epoch)fb.innerHTML=`<p class="warn">${esc(e.message)}</p><button onclick="this.disabled=true;locked=false;pk(${k})">同じ答えをもう一度送る</button>`;return}
   }
   const chosen=k<0?"":ch[k],answer=qs[i][2],ok=chosen===answer,exp=qs[i][6];
   an.push(chosen);
@@ -345,8 +345,8 @@ async function pk(k){
 
   if(i+1===qs.length&&!review)record();
   document.getElementById('fb').innerHTML=
-    `<div class="r"><b>${ok?'⭕ 正解！':(chosen?'❌ 不正解':'⏰ 時間切れ')}</b><br>答え：<b>${esc(answer)}</b>${ok?'':'（あなた：'+esc(chosen||'時間切れ')+'）'}${exp?'<br>💡'+escBr(exp):''}</div>`
-    +`<button class="on" onclick="this.disabled=true;++i<qs.length?show():result()">${i+1<qs.length?'次の問題へ':'結果と全問の解説を見る'}</button>`;
+    `<div class="r"><b>${ok?'⭕ 正解！':(chosen?'❌ 不正解':'⏰ 時間切れ')}</b><br>答え：<b>${esc(answer)}</b>${ok||!chosen?'':'（選んだ答え：'+esc(chosen)+'）'}${exp?'<br>💡'+escBr(exp):''}</div>`
+    +`<button class="on" onclick="this.disabled=true;++i<qs.length?show():result()">${i+1<qs.length?'次の問題へ':'結果と解説を見る'}</button>`;
   fb.scrollIntoView({block:"nearest"});
 };
 
@@ -367,8 +367,8 @@ function result(){
 
     +notice()+rewardNotice(newTitles)
     +(round?.rewards?.place?'<p>このコースの順位　<b>'+round.rewards.place+'位</b></p>':'')
-    +(round?'<p class="note">'+esc(user.name)+' でランキングに記録したよ！</p><button onclick="board()">ランキングを見る</button>':'')
-    +qs.map((q,k)=>`<div class="r">${an[k]==q[2]?'⭕':'❌'}【${esc(q[0])}】${escBr(q[1])}<br>答え：<b>${esc(q[2])}</b>${an[k]==q[2]?'':'（あなた：'+esc(an[k]||'時間切れ')+'）'}${(q[6]||'').trim()?'<br>💡'+escBr(q[6]):''}</div>`).join('')
+    +(round?'<p class="note">「'+esc(user.name)+'」でランキングに登録しました。</p><button onclick="board()">ランキングを見る</button>':'')
+    +qs.map((q,k)=>`<div class="r">${an[k]==q[2]?'⭕':'❌'}【${esc(q[0])}】${escBr(q[1])}<br>答え：<b>${esc(q[2])}</b>${an[k]==q[2]?'':an[k]?'（選んだ答え：'+esc(an[k])+'）':'（時間切れ）'}${(q[6]||'').trim()?'<br>💡'+escBr(q[6]):''}</div>`).join('')
     +(ms.length?'<button class="on" onclick="go(ms,true)">まちがえた問題をやり直す</button>':'')
     +'<button onclick="home()">ホームへ</button><button onclick="stats()">記録・称号</button>';
 };
@@ -376,20 +376,20 @@ function result(){
 
 async function board(){
   shell(1);const v=epoch;
-  a.innerHTML=`<h2>みんなのランキング</h2><p class="note">過去90日間の最高点で比べるよ。同じ点数なら同じ順位！</p>
+  a.innerHTML=`<h2>みんなのランキング</h2><p class="note">過去90日間の自己ベストで順位が決まります。同点なら同じ順位です。</p>
   ${settings()}<div id="list" class="box" aria-live="polite">読み込み中…</div>
   <button class="on" onclick="online=true;home()">このコースに挑戦する</button>
   <button onclick="home()">ホームへ</button>
-  <p class="note">コースごとに1人1記録。上位30人と自分の順位を表示します。1〜3位は順位に応じた称号を獲得！ 同点なら同じ称号がもらえるよ。</p>`;
+  <p class="note">コースごとに上位30人と自分の順位を表示します。1〜3位にはそれぞれ称号があり、同点の人も全員もらえます。</p>`;
   const list=document.getElementById("list");
   try{
     const data=await api("board");if(v!==epoch)return;
     const mine=data.rows.find(r=>r.mine);
     const before=unlocked();
     if(mine&&mine.rank<=3){acceptRewards({places:[mine.rank]});save()}
-    list.innerHTML=rewardNotice(unlocked().filter(x=>!before.includes(x)))+`<p class="note">あなたは ${esc(data.name)}</p>
+    list.innerHTML=rewardNotice(unlocked().filter(x=>!before.includes(x)))+`<p class="note">あなたの名前　${esc(data.name)}</p>
     ${mine?`<div class="new">あなたの順位　${mine.rank}位 / ${data.total}人</div>`:""}
-    ${!data.total?'<div class="center new">まだ記録がないよ！<br>最初の10問に挑戦しよう。</div>':""}
+    ${!data.total?'<div class="center new">このコースにはまだ記録がありません。</div>':""}
     ${data.rows.map(r=>`<div class="who ${r.mine?'me':''}"><span class="rank">${r.rank}位</span><div><strong>${esc(r.name)}</strong><small>${boardTitle(r)}${r.mine?' ・ あなた':''}</small></div><b class="points">${r.score}<small> / 10</small></b></div>`).join("")}`;
   }catch(e){list.innerHTML='<p class="warn">'+esc(e.message)+'</p><button onclick="board()">もう一度読み込む</button>'}
 }
@@ -411,16 +411,16 @@ async function stats(){
 }
 function drawStats(message=""){
   a.innerHTML=`<h2>記録・称号</h2><p>${esc(user.name)} <b>${esc(badge())}</b></p><div id="sync" class="note" role="status">${message}</div>
-  <p class="note">これまでに集めた称号　${unlocked().length} / ${awards().length}</p>
+  <p class="note">集めた称号　${unlocked().length} / ${awards().length}</p>
   ${notice()}<div class="row center box"><div><small>挑戦回数</small><b class="metric">${user.plays}回</b></div><div><small>最高正解数</small><b class="metric">${user.plays?user.best+'問':'—'}</b></div><div><small>正解率</small><b class="metric">${user.plays?Math.round(10*user.total/user.plays)+'%':'—'}</b></div></div>
-  <div class="box"><h2>称号コレクション</h2><p class="note">練習でも集められるよ。やり直しは対象外です。</p>
+  <div class="box"><h2>称号コレクション</h2><p class="note">練習でももらえます。やり直しではもらえません。</p>
   ${titleList(basicAwards())}</div>
-  <div class="box"><h2>ランキング称号</h2><p class="note">一度獲得した称号は、順位が変わっても残るよ。</p>
+  <div class="box"><h2>ランキング称号</h2><p class="note">順位が下がっても称号は残ります。</p>
   ${titleList(podiumAwards())}</div>
-  <div class="box"><h2>隠し称号</h2><p class="note">過去90日間のランキングで最後まで解いた回が対象だよ。条件を達成すると名前がわかるよ！</p>
+  <div class="box"><h2>隠し称号</h2><p class="note">条件を満たすと「？」が称号の名前に変わります。対象は過去90日間のランキングの記録です。途中でやめた回は数えません。</p>
   ${titleList(secretAwards(),true)}</div>
-  <div class="box"><h2>最近の記録</h2><p class="note">最新50回をこのブラウザに保存</p>
-  ${user.history.map(r=>`<div class="who"><div><b>${esc(r.course)}</b><small>${new Date(r.date).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} ・ ${r.ranked?"ランキング":"練習"}</small></div><b>${Number(r.score)} / 10</b></div>`).join("")||"<p>まだ記録がないよ。</p>"}</div>
+  <div class="box"><h2>最近の記録</h2><p class="note">このブラウザに直近50回分を保存</p>
+  ${user.history.map(r=>`<div class="who"><div><b>${esc(r.course)}</b><small>${new Date(r.date).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} ・ ${r.ranked?"ランキング":"練習"}</small></div><b>${Number(r.score)} / 10</b></div>`).join("")||"<p>まだ記録がありません。</p>"}</div>
   <button onclick="home()">ホームへ</button>
   <details><summary>記録の管理</summary><p class="note">このプレイヤーの学習記録と称号、みんなのランキングの記録をすべて消します。もとには戻せません。</p><button onclick="resetAll(this)" class="warn">記録を削除する</button><p id="msg" role="alert"></p></details>`;
 }

@@ -281,13 +281,13 @@ let dismissed=false,waiting=Promise.resolve(),preview=null;
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const pretty=s=>s.match(/.{4}/g).join("-");
 const dateLabel=t=>new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
-const pageUrl=()=>location.origin+location.pathname;
+const pageUrl=()=>'https://sites.google.com/view/study-shuffle-/%E3%83%9B%E3%83%BC%E3%83%A0';
 function guide(){
   if(!inLine||dismissed)return "";
   return `<section class="box guide"><b>LINEで開いています</b>
     <p class="note">次に開くとき、記録が残らないことがあります。いつも使うブラウザで開いて、ブックマークしておくと安心です。</p>
     ${user.plays||user.name?'<button onclick="transfer()">今の記録を引き継ぐ</button><small>ブラウザを変える前にコードを控えてください。</small>':""}
-    <a class="open" href="${esc(pageUrl())}?openExternalBrowser=1">外部ブラウザで開く</a>
+    <a class="open" target="_blank" rel="noopener noreferrer" href="${esc(pageUrl())}?openExternalBrowser=1">外部ブラウザで開く</a>
     <small>開けないときは、LINEのメニューからブラウザで開くか、下のURLをコピーしてください。</small>
     <div class="row extra"><button onclick="copyText(this,pageUrl())">URLをコピー</button><button onclick="dismissed=true;home()">このまま続ける</button></div></section>`;
 }
@@ -344,7 +344,7 @@ function transfer(show=false){
   ${b.error?'<p class="warn">'+esc(b.error)+'</p>':''}
   ${show?`<div class="code">${pretty(b.code)}</div><button class="on" onclick="copyText(this,pretty(user.backup.code))">コードをコピー</button>
   <p class="note">コードをメモしてから、いつも使うブラウザで「記録の引き継ぎ」を開き、下の入力欄に貼り付けてください。</p>
-  ${inLine?'<a class="open" href="'+esc(pageUrl())+'?openExternalBrowser=1">外部ブラウザで開く</a>':''}
+  ${inLine?'<a class="open" target="_blank" rel="noopener noreferrer" href="'+esc(pageUrl())+'?openExternalBrowser=1">外部ブラウザで開く</a>':''}
   <button class="link" onclick="transfer()">コードを隠す</button>`:'<button onclick="transfer(true)">コードを見る</button>'}
   <button onclick="manageBackup('save')">今の記録を保存</button>
   <details><summary>コードを無効にする</summary>サーバーの引き継ぎ用データを消します。このブラウザの記録は残ります。<button class="warn" onclick="manageBackup('drop')">コードと保存データを削除</button></details>`:
